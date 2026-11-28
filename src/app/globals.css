@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Tokens mirror the MOADM Figma file (light theme, black accent). */
+@theme inline {
+  --color-bg: #ffffff;
+  --color-bg-alt: #f4f4f5;
+  --color-surface: #fafafa;
+  --color-surface-2: #f0f0f2;
+  --color-line: #e4e4e7;
+  --color-ink: #18181b;
+  --color-mute: #52525b;
+  --color-dim: #8a8a93;
+  --color-accent: #111113;
+  --color-accent-tint: #f4f4f5;
+  --color-term: #15151c;
+  --color-term-bar: #1c1c25;
+  --color-violet: #a78bfa;
+  --font-sans: var(--font-noto-kr);
+  --font-mono: var(--font-jetbrains);
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  word-break: keep-all;
+}
