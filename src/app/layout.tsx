@@ -28,9 +28,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MOADM — 초보 바이브코더를 위한 하네스",
+  title: "Moadm — 코딩 몰라도 쓰는 나만의 AI Kit",
   description:
-    "검증된 플러그인·스킬을 내 목적과 스택에 맞게 골라 한 번에 설치하는 구독 서비스",
+    "질문 몇 개로 쓰는 AI 도구에 맞는 AI Kit을 골라, 명령어 한 줄로 연결해 주는 서비스",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

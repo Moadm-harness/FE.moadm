@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  MOADM tokens. Light surfaces, toned-down terminal green as the only accent.
+  Moadm tokens. Light surfaces, toned-down terminal green as the only accent.
   Marketing pages (landing, /service, /why, /pricing) use the bg/surface/line/mute set;
   quiz and checkout use the paper/cap/edge/graphite set.
 */

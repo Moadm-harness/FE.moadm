@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Check } from "@/components/ui";
 import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
 
@@ -9,8 +9,19 @@ const METHODS = ["신용·체크카드", "카카오페이", "토스페이", "네
 const panel = "flex flex-col gap-5 rounded-[28px] bg-cap p-7 md:p-8";
 const keyFocus = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink";
 
-export function CheckoutForm({ kitTitle, children }: { kitTitle: string; children: ReactNode }) {
-  const [plan, setPlan] = useState<PlanId>("pro");
+export function CheckoutForm({
+  kitTitle,
+  initialPlan,
+  children,
+}: {
+  kitTitle: string;
+  initialPlan?: PlanId;
+  children: ReactNode;
+}) {
+  const [plan, setPlan] = useState<PlanId>(initialPlan ?? "pro");
+  const formRef = useRef<HTMLFormElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  const agreeRef = useRef<HTMLInputElement>(null);
   const [yearly, setYearly] = useState(false);
   const [method, setMethod] = useState<(typeof METHODS)[number]>(METHODS[0]);
   const [agreed, setAgreed] = useState(false);
@@ -26,10 +37,22 @@ export function CheckoutForm({ kitTitle, children }: { kitTitle: string; childre
     setNotice(`${PLANS[plan].name}, ${method} 선택됨. 결제 연동은 준비 중이에요.`);
   }
 
+  // Mobile bar: pay right away if terms are accepted, otherwise bring the user to the consent checkbox.
+  function mobilePay() {
+    if (agreed) {
+      formRef.current?.requestSubmit();
+      summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      return;
+    }
+    summaryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    agreeRef.current?.focus({ preventScroll: true });
+  }
+
   return (
     <form
+      ref={formRef}
       onSubmit={submit}
-      className="mx-auto grid w-full max-w-[1200px] items-start gap-8 px-6 pt-10 pb-24 lg:grid-cols-[1fr_420px] lg:gap-12 lg:pt-16"
+      className="mx-auto grid w-full max-w-[1200px] items-start gap-8 px-6 pt-10 pb-36 lg:grid-cols-[1fr_420px] lg:gap-12 lg:pt-16 lg:pb-24"
     >
       <div className="flex flex-col gap-8">
         {children}
@@ -98,7 +121,7 @@ export function CheckoutForm({ kitTitle, children }: { kitTitle: string; childre
         </fieldset>
       </div>
 
-      <aside className="flex flex-col gap-6 rounded-[28px] bg-accent-deep p-7 text-white md:p-8 lg:sticky lg:top-6">
+      <aside ref={summaryRef} className="flex scroll-mb-32 flex-col gap-6 rounded-[28px] bg-accent-deep p-7 text-white md:p-8 lg:sticky lg:top-6">
         <h2 className="text-lg font-semibold">주문 요약</h2>
         <dl className="flex flex-col gap-3.5 text-[15px]">
           <Row label={`${PLANS[plan].name} 플랜`} value={`${won(price)} ${unit}`} />
@@ -114,6 +137,7 @@ export function CheckoutForm({ kitTitle, children }: { kitTitle: string; childre
         </p>
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input
+            ref={agreeRef}
             type="checkbox"
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
@@ -132,6 +156,16 @@ export function CheckoutForm({ kitTitle, children }: { kitTitle: string; childre
           </p>
         )}
       </aside>
+
+      <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t border-edge bg-cap px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="flex flex-col leading-tight">
+          <span className="text-sm text-steel">오늘 결제</span>
+          <span className="font-display text-xl">₩0</span>
+        </div>
+        <Button type="button" onClick={mobilePay} className="flex-1 !py-3.5">
+          {agreed ? "7일 무료로 시작하기" : "약관 동의하고 시작하기"}
+        </Button>
+      </div>
     </form>
   );
 }

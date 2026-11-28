@@ -4,11 +4,11 @@ import type { ComponentProps } from "react";
 // compact: hide the wordmark on small screens where the header also holds progress.
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="MOADM 홈">
+    <Link href="/" className="flex items-center gap-2.5" aria-label="Moadm 홈">
       <span className="flex size-8 items-center justify-center rounded-[9px] bg-accent font-display text-[15px] text-white" aria-hidden>
         M
       </span>
-      <span className={`font-display text-[22px] tracking-[0.02em] ${compact ? "hidden sm:inline" : ""}`}>MOADM</span>
+      <span className={`font-display text-[22px] tracking-[0.02em] ${compact ? "hidden sm:inline" : ""}`}>Moadm</span>
     </Link>
   );
 }

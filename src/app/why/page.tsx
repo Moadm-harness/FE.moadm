@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ProblemsSection, SiteShell } from "@/components/site";
 
-export const metadata: Metadata = { title: "왜 MOADM — 초보 바이브코더를 위한 하네스" };
+export const metadata: Metadata = { title: "왜 Moadm — 코딩 몰라도 쓰는 나만의 AI Kit" };
 
 export default function WhyPage() {
   return (

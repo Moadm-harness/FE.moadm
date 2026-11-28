@@ -6,7 +6,7 @@ import { PLANS, won } from "@/lib/quiz";
 // Marketing pages (landing, /service, /why, /pricing) share this shell so the nav stays identical.
 const NAV = [
   { href: "/service", label: "서비스 소개" },
-  { href: "/why", label: "왜 MOADM" },
+  { href: "/why", label: "왜 Moadm" },
   { href: "/#how", label: "작동 방식" },
   { href: "/pricing", label: "가격" },
 ];
@@ -44,7 +44,7 @@ export function SiteShell({ active, children }: { active?: string; children: Rea
       />
       {children}
       <footer className="mt-auto flex flex-wrap justify-between gap-4 border-t border-line px-6 py-8 text-[13px] text-dim lg:px-[120px]">
-        <span className="font-mono">© 2026 MOADM</span>
+        <span className="font-mono">© 2026 Moadm</span>
         <span className="flex gap-4">
           <span>이용약관</span>
           <span>개인정보처리방침</span>
@@ -60,9 +60,9 @@ export const Eyebrow = ({ children }: { children: string }) => (
 );
 
 const PROBLEMS = [
-  ["“뭘 설치해야 할지 모르겠어요”", "질문 5개에 답하면 내 목적·실력·스택에 맞는 조합을 바로 추천해요."],
-  ["“AI가 자꾸 엉뚱한 코드를 짜요”", "검증된 스킬이 AI에게 규칙과 맥락을 줘서, 처음부터 제대로 만들어요."],
-  ["“세팅하다 하루가 다 가요”", "결제 후 명령어 한 줄이면 키트 전체가 내 환경에 설치돼요."],
+  ["“AI 도구를 어떻게 설정하는지 모르겠어요”", "쓰는 AI 도구와 목적을 고르면, 거기에 맞는 AI Kit을 골라 드려요."],
+  ["“AI가 자꾸 엉뚱한 코드를 짜요”", "AI Kit이 AI에게 일하는 순서와 규칙을 알려줘서, 처음부터 제대로 만들어요."],
+  ["“AI가 뭘 망칠까 봐 무서워요”", "파일 지우기나 서버 멈추기 같은 위험한 작업은 미리 막아요."],
 ];
 
 export function ProblemsSection() {
@@ -82,15 +82,15 @@ export function ProblemsSection() {
         ))}
       </div>
       <div>
-        <ButtonLink href="/start">30초 진단 시작하기 →</ButtonLink>
+        <ButtonLink href="/start">나만의 AI Kit 만들기 →</ButtonLink>
       </div>
     </section>
   );
 }
 
 const PLAN_CARDS = [
-  { id: "starter", tagline: "첫 프로젝트를 만드는 입문자용", feats: ["맞춤 키트 1개", "기본 플러그인·스킬 15종", "설치 가이드 & 커뮤니티"] },
-  { id: "pro", tagline: "계속 만들고 배포하는 바이브코더용", feats: ["맞춤 키트 무제한 전환", "전체 플러그인·스킬 40종+", "매주 신규 스킬 자동 업데이트", "막힐 때 1:1 디스코드 지원"] },
+  { id: "starter", tagline: "첫 프로젝트를 만드는 입문자용", feats: ["AI Kit 1개", "연결 명령어와 가이드", "커뮤니티 질문방"] },
+  { id: "pro", tagline: "계속 만들고 배포하는 바이브코더용", feats: ["AI Kit 무제한 다시 만들기", "새 기능 자동 업데이트", "막힐 때 1:1 디스코드 지원"] },
 ] as const;
 
 export function PricingSection() {
@@ -126,7 +126,7 @@ export function PricingSection() {
                   </li>
                 ))}
               </ul>
-              <ButtonLink href="/start" variant={hot ? "primary" : "ghost"} className="mt-auto w-full">
+              <ButtonLink href={`/start?plan=${id}`} variant={hot ? "primary" : "ghost"} className="mt-auto w-full">
                 {hot ? "7일 무료로 시작하기" : "Starter로 시작"}
               </ButtonLink>
             </article>

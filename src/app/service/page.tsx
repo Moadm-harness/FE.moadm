@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/landing-ui";
 import { Eyebrow, SiteShell } from "@/components/site";
 
-export const metadata: Metadata = { title: "서비스 소개 — MOADM" };
+export const metadata: Metadata = { title: "서비스 소개 — Moadm" };
 
 const PARTS = [
-  ["플러그인", "AI가 쓸 수 있는 도구를 늘려줘요.", "DB 연결, 결제, 배포 같은 기능을 AI가 직접 다룰 수 있게 돼요."],
-  ["스킬", "AI에게 일하는 방법을 알려줘요.", "검증된 순서와 규칙대로 작업해서 엉뚱한 코드를 덜 만들어요."],
-  ["하네스", "둘을 내 목적에 맞게 묶어 드려요.", "질문 5개로 고른 조합을 명령어 한 줄로 한 번에 설치해요."],
+  ["도구", "AI가 할 수 있는 일을 늘려줘요.", "DB 연결, 배포, 디자인 파일 읽기 같은 일을 AI가 직접 할 수 있게 돼요."],
+  ["작업 방식", "AI에게 일하는 순서와 규칙을 알려줘요.", "계획부터 보여주고, 만든 것을 다시 검사해서 엉뚱한 결과를 덜 만들어요."],
+  ["AI Kit", "둘을 내 목적에 맞게 묶어 드려요.", "질문 몇 개로 고른 조합을 명령어 한 줄로 연결해요. 파일은 받지 않아도 되고 업데이트도 자동이에요."],
 ];
 
 const WITHOUT = [
@@ -19,10 +19,10 @@ const WITHOUT = [
 ];
 
 const WITH = [
-  ["가게 분위기에 맞춘 깔끔한 디자인", "design-taste"],
-  ["로그인과 예약 데이터가 실제로 저장돼요", "supabase-auth"],
-  ["에러가 나면 원인을 쉬운 말로 알려줘요", "debug-buddy"],
-  ["배포 링크까지 받아서 바로 공유해요", "deploy-checklist"],
+  ["가게 분위기에 맞춘 깔끔한 디자인", "화면 품질"],
+  ["만들기 전에 계획부터 보여줘요", "계획 먼저"],
+  ["만든 것을 다시 검사해서 에러를 잡아요", "스스로 리뷰"],
+  ["배포 링크까지 받아서 바로 공유해요", "서비스 연결"],
 ];
 
 function BrowserFrame({ url, children }: { url: string; children: ReactNode }) {
@@ -120,12 +120,12 @@ export default function ServicePage() {
         <div className="flex max-w-[760px] flex-col gap-5">
           <Eyebrow>SERVICE</Eyebrow>
           <h1 className="text-3xl leading-tight font-bold tracking-[-0.02em] md:text-[44px]">
-            MOADM은 AI 코딩 도구에 끼우는
+            Moadm은 내 AI 도구에
             <br />
-            하네스예요
+            딱 맞는 AI Kit을 연결해 줘요
           </h1>
           <p className="text-lg leading-relaxed text-mute">
-            Claude Code나 Cursor는 그대로 두고, 초보자에게 필요한 플러그인과 스킬만 골라서 붙여 드려요. 같은 AI라도 무엇을 끼웠느냐에 따라 결과물이 달라져요.
+            Claude, Codex, Gemini처럼 지금 쓰는 AI 도구는 그대로 두고, 코딩을 몰라도 필요한 도구와 작업 방식만 골라서 연결해 드려요. 같은 AI라도 무엇을 연결했느냐에 따라 결과물이 달라져요.
           </p>
         </div>
         <div className="grid gap-6 md:grid-cols-3">
@@ -167,7 +167,7 @@ export default function ServicePage() {
             </ul>
           </Column>
 
-          <Column label="MOADM 하네스를 끼웠을 때" tone="good">
+          <Column label="AI Kit을 연결했을 때" tone="good">
             <BrowserFrame url="cafe-sodam.vercel.app">
               <MoadmResult />
             </BrowserFrame>
@@ -178,7 +178,7 @@ export default function ServicePage() {
                     ✓
                   </span>
                   {t}
-                  <span className="rounded-md bg-accent-tint px-2 py-0.5 font-mono text-xs text-accent">{skill}</span>
+                  <span className="rounded-md bg-accent-tint px-2 py-0.5 text-xs font-bold text-accent">{skill}</span>
                 </li>
               ))}
             </ul>
@@ -188,8 +188,8 @@ export default function ServicePage() {
       </section>
 
       <section className="flex flex-col items-center gap-7 px-6 py-24 text-center lg:py-[120px]">
-        <h2 className="text-3xl font-black tracking-[-0.03em] md:text-[48px]">내 프로젝트엔 어떤 하네스가 맞을까요?</h2>
-        <ButtonLink href="/start">30초 진단 시작하기 →</ButtonLink>
+        <h2 className="text-3xl font-black tracking-[-0.03em] md:text-[48px]">내 프로젝트엔 어떤 AI Kit이 맞을까요?</h2>
+        <ButtonLink href="/start">나만의 AI Kit 만들기 →</ButtonLink>
       </section>
     </SiteShell>
   );

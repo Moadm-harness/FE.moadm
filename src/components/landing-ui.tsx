@@ -5,7 +5,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-1.5 font-mono text-xl font-bold">
       <span className="h-5 w-[3px] bg-accent" aria-hidden />
-      MOADM
+      Moadm
     </Link>
   );
 }

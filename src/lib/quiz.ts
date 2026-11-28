@@ -1,26 +1,68 @@
-// Quiz content and kit recommendation. Add new questions to QUESTIONS; the quiz UI renders them in order.
+// "나만의 AI Kit 만들기" questions and AI Kit recommendation.
+// Confirmed rules (DOC.true-plan/plan.md): starts with the AI tool (D-09), branches (D-09),
+// combines pieces by their character, not by tech stack (D-10), never says "하네스" to users (D-12/13).
+// Question wording, pieces and combination rules below are still UNCONFIRMED drafts (unconfirmed/survey.md).
 
 export type Option = { id: string; glyph: string; title: string; desc: string };
-export type Question = { key: string; tag: string; title: string; help: string; options: Option[] };
+export type Answers = Record<string, string>;
+export type Question = {
+  key: string;
+  tag: string;
+  title: string;
+  help: string;
+  options: Option[];
+  /** Branching: the question is asked only when this returns true for the earlier answers. */
+  when?: (answers: Answers) => boolean;
+};
+
+const UI_GOALS = new Set(["website", "webapp", "game"]);
 
 export const QUESTIONS: Question[] = [
   {
+    key: "tool",
+    tag: "AI 도구",
+    title: "어떤 AI 도구를 쓰세요?",
+    help: "쓰는 도구에 맞는 연결 방법을 알려드려요.",
+    options: [
+      { id: "claude", glyph: "Cl", title: "Claude", desc: "Claude Code, Claude 앱" },
+      { id: "codex", glyph: "Cx", title: "Codex", desc: "OpenAI Codex" },
+      { id: "gemini", glyph: "Ge", title: "Gemini", desc: "Gemini CLI" },
+      { id: "antigravity", glyph: "Ag", title: "Antigravity", desc: "Google Antigravity" },
+      { id: "grok", glyph: "Gr", title: "Grok", desc: "xAI Grok" },
+      { id: "kimi", glyph: "Ki", title: "Kimi", desc: "Moonshot Kimi" },
+      { id: "opencode", glyph: "Oc", title: "OpenCode", desc: "오픈소스 코딩 도구" },
+      { id: "other", glyph: "…", title: "다른 도구 / 아직 없어요", desc: "시작할 도구부터 같이 골라요" },
+    ],
+  },
+  {
     key: "goal",
     tag: "목적",
-    title: "무엇을 만들고 싶으세요?",
+    title: "AI로 무엇을 만들고 싶으세요?",
     help: "딱 하나만 골라주세요. 나중에 언제든 바꿀 수 있어요.",
     options: [
-      { id: "website", glyph: "◐", title: "웹사이트 / 랜딩", desc: "포트폴리오, 가게·브랜드 홈페이지" },
-      { id: "webapp", glyph: "</>", title: "웹앱 / 서비스", desc: "로그인, 결제가 있는 나만의 서비스" },
-      { id: "automation", glyph: "⚙", title: "업무 자동화", desc: "엑셀 정리, 메일 발송, 크롤링" },
+      { id: "website", glyph: "◐", title: "웹사이트", desc: "포트폴리오, 가게·브랜드 홈페이지" },
+      { id: "webapp", glyph: "</>", title: "나만의 서비스", desc: "로그인, 결제가 있는 웹 서비스" },
+      { id: "automation", glyph: "⚙", title: "업무 자동화", desc: "엑셀 정리, 메일 발송, 자료 모으기" },
       { id: "game", glyph: "▶", title: "게임 / 재미", desc: "브라우저 게임, 인터랙티브 작품" },
+    ],
+  },
+  {
+    key: "screen",
+    tag: "화면",
+    title: "화면에서 무엇이 가장 중요해요?",
+    help: "AI가 화면을 만들 때 어떤 쪽에 힘을 줄지 정해요.",
+    when: (a) => UI_GOALS.has(a.goal),
+    options: [
+      { id: "clean", glyph: "▢", title: "깔끔하고 빠르게", desc: "무난하고 보기 좋은 화면이면 충분해요" },
+      { id: "unique", glyph: "✦", title: "남과 다르게", desc: "AI가 만든 티가 안 났으면 좋겠어요" },
+      { id: "mine", glyph: "◧", title: "내 디자인 그대로", desc: "Figma 같은 디자인 파일이 있어요" },
     ],
   },
   {
     key: "level",
     tag: "경험",
     title: "코딩, 얼마나 해보셨어요?",
-    help: "솔직하게 골라주세요. 설명 난이도를 맞춰 드려요.",
+    help: "솔직하게 골라주세요. AI가 설명하는 난이도를 맞춰 드려요.",
     options: [
       { id: "none", glyph: "0", title: "처음이에요", desc: "터미널, 코드 둘 다 낯설어요" },
       { id: "tutorial", glyph: "1", title: "따라 해본 적 있어요", desc: "강의·튜토리얼을 조금 따라 해봤어요" },
@@ -36,129 +78,124 @@ export const QUESTIONS: Question[] = [
     options: [
       { id: "start", glyph: "?!", title: "어디서부터 시작할지", desc: "아이디어는 있는데 첫 단계를 모르겠어요" },
       { id: "errors", glyph: "!!", title: "에러가 계속 나요", desc: "빨간 글씨가 뜨면 뭘 해야 할지 몰라요" },
-      { id: "design", glyph: "✦", title: "결과물이 촌스러워요", desc: "돌아가긴 하는데 예쁘지가 않아요" },
+      { id: "mistakes", glyph: "⚠", title: "AI가 뭘 망칠까 봐 무서워요", desc: "파일을 지우거나 돈이 드는 일을 할까 봐요" },
       { id: "deploy", glyph: "↑", title: "배포·공유가 어려워요", desc: "내 컴퓨터 밖으로 꺼내는 법을 몰라요" },
     ],
   },
-  {
-    key: "stack",
-    tag: "스택",
-    title: "쓰고 싶은 기술이 있나요?",
-    help: "몰라도 괜찮아요. 목적에 맞는 걸 추천해 드려요.",
-    options: [
-      { id: "unsure", glyph: "?", title: "잘 모르겠어요", desc: "목적에 맞게 추천해 주세요 (가장 많이 선택)" },
-      { id: "next", glyph: "⚛", title: "React · Next.js", desc: "웹앱·랜딩에 가장 무난한 조합" },
-      { id: "python", glyph: "Py", title: "Python", desc: "자동화, 데이터, 백엔드" },
-      { id: "baas", glyph: "DB", title: "Supabase · Firebase", desc: "로그인·DB를 코드 없이 빠르게" },
-    ],
-  },
-  {
-    key: "env",
-    tag: "환경",
-    title: "어디서 AI와 코딩하세요?",
-    help: "선택한 환경에 맞는 설치 방법을 알려드려요.",
-    options: [
-      { id: "claude-code", glyph: ">_", title: "Claude Code", desc: "터미널·데스크톱 앱" },
-      { id: "cursor", glyph: "▤", title: "Cursor", desc: "AI 코드 에디터" },
-      { id: "windsurf", glyph: "≋", title: "Windsurf", desc: "AI 코드 에디터" },
-      { id: "none", glyph: "…", title: "아직 없어요", desc: "설치부터 같이 도와드려요" },
-    ],
-  },
 ];
 
-export type Answers = Record<string, string>;
+export type SearchParams = Record<string, string | string[] | undefined>;
 
-export type KitItem = { name: string; kind: "스킬" | "플러그인"; desc: string };
-export type Kit = { title: string; stackLabel: string; items: KitItem[] };
+/** Questions asked for these answers, in order (branching applied). */
+export function visibleQuestions(answers: Answers) {
+  return QUESTIONS.filter((q) => !q.when || q.when(answers));
+}
 
-const COMMON: KitItem[] = [
-  { name: "design-taste", kind: "플러그인", desc: "AI가 만든 티 안 나는 UI" },
-  { name: "debug-buddy", kind: "스킬", desc: "에러 메시지를 쉬운 말로 풀어줘요" },
-];
+// Keep only answers that match a real option of a question that is actually asked,
+// so hand-edited URLs and answers from an abandoned branch are dropped.
+export function parseAnswers(sp: SearchParams): Answers {
+  const answers: Answers = {};
+  for (const q of QUESTIONS) {
+    if (q.when && !q.when(answers)) continue;
+    const v = sp[q.key];
+    if (typeof v === "string" && q.options.some((o) => o.id === v)) answers[q.key] = v;
+  }
+  return answers;
+}
 
-// shortcut: hardcoded kit catalog per goal; replace with API data once the backend exists.
-const KITS: Record<string, Omit<Kit, "items"> & { items: KitItem[] }> = {
-  website: {
-    title: "랜딩 스타터 키트",
-    stackLabel: "Next.js",
-    items: [
-      { name: "landing-starter", kind: "스킬", desc: "섹션 구성부터 반응형까지" },
-      { name: "seo-basics", kind: "스킬", desc: "검색에 잘 걸리게 기본 세팅" },
-      { name: "deploy-checklist", kind: "스킬", desc: "배포 전 빠뜨린 것 점검" },
-    ],
-  },
-  webapp: {
-    title: "웹앱 스타터 키트",
-    stackLabel: "Next.js + Supabase",
-    items: [
-      { name: "nextjs-starter", kind: "스킬", desc: "프로젝트 뼈대를 대신 만들어요" },
-      { name: "supabase-auth", kind: "스킬", desc: "로그인·회원가입 한 번에" },
-      { name: "payments-kit", kind: "스킬", desc: "결제 붙이기 가이드" },
-      { name: "deploy-checklist", kind: "스킬", desc: "배포 전 빠뜨린 것 점검" },
-    ],
-  },
-  automation: {
-    title: "자동화 스타터 키트",
-    stackLabel: "Python",
-    items: [
-      { name: "python-runner", kind: "스킬", desc: "스크립트 실행 환경 자동 세팅" },
-      { name: "sheet-tools", kind: "스킬", desc: "엑셀·구글시트 읽고 쓰기" },
-      { name: "scheduler", kind: "스킬", desc: "매일 정해진 시간에 실행" },
-    ],
-  },
-  game: {
-    title: "게임 스타터 키트",
-    stackLabel: "HTML Canvas",
-    items: [
-      { name: "canvas-game", kind: "스킬", desc: "게임 루프·입력 처리 뼈대" },
-      { name: "sprite-helper", kind: "플러그인", desc: "이미지·애니메이션 다루기" },
-      { name: "deploy-checklist", kind: "스킬", desc: "배포 전 빠뜨린 것 점검" },
-    ],
-  },
+// Index of the first unanswered visible question (visible count when all are answered).
+export function firstUnanswered(answers: Answers) {
+  const qs = visibleQuestions(answers);
+  const i = qs.findIndex((q) => !answers[q.key]);
+  return i === -1 ? qs.length : i;
+}
+
+// URL `step` is 1-based; you can't skip ahead past the first unanswered question.
+export function resolveStep(stepParam: unknown, answers: Answers) {
+  const requested = typeof stepParam === "string" ? Number(stepParam) - 1 : 0;
+  const safe = Number.isInteger(requested) && requested > 0 ? requested : 0;
+  return Math.min(safe, firstUnanswered(answers), visibleQuestions(answers).length - 1);
+}
+
+// ---------- AI Kit ----------
+// Pieces follow the character groups in unconfirmed/survey.md. Names are user-facing (no tool brand names).
+export type KitItem = { name: string; group: string; desc: string };
+export type Kit = { title: string; items: KitItem[] };
+
+const PIECES = {
+  fast: { name: "빠른 흐름", group: "일하는 순서", desc: "바로 만들어 보고 나중에 고쳐요" },
+  planFirst: { name: "계획 먼저", group: "일하는 순서", desc: "만들기 전에 계획을 먼저 보여줘요" },
+  selfReview: { name: "스스로 리뷰", group: "검사", desc: "AI가 만든 것을 다시 확인해요" },
+  simplify: { name: "코드 정리", group: "검사", desc: "복잡해진 부분을 단순하게 정리해요" },
+  uiQuality: { name: "화면 품질", group: "화면", desc: "화면을 깔끔하게 만들어요" },
+  uiUnique: { name: "AI 티 없애기", group: "화면", desc: "AI가 만든 것 같은 모양을 피해요" },
+  uiLink: { name: "디자인 연결", group: "화면", desc: "내 디자인 파일을 읽고 그대로 만들어요" },
+  memory: { name: "기본 기억", group: "기억", desc: "규칙과 중요한 사실을 기억해요" },
+  docs: { name: "최신 문서", group: "정보", desc: "도구의 최신 사용 설명서를 읽어요" },
+  browserCheck: { name: "직접 눌러 보기", group: "확인", desc: "AI가 화면을 직접 눌러 보고 확인해요" },
+  guard: { name: "차단 규칙", group: "안전", desc: "파일 지우기 같은 위험한 작업을 미리 막아요" },
+  vetting: { name: "조각 검수", group: "안전", desc: "위험한 지시가 들어 있는지 검사해요" },
+  keyVault: { name: "키 보관", group: "안전", desc: "비밀 키를 암호화해서 보관해요" },
+  connect: { name: "서비스 연결", group: "연결", desc: "배포 서비스와 연결해서 링크를 받아요" },
+  plainTalk: { name: "쉬운 설명", group: "표현", desc: "전문 용어를 쉬운 말로 풀어줘요" },
+} satisfies Record<string, KitItem>;
+
+const GOAL_TITLE: Record<string, string> = {
+  website: "웹사이트를 만드는 AI Kit",
+  webapp: "나만의 서비스를 만드는 AI Kit",
+  automation: "업무를 자동화하는 AI Kit",
+  game: "게임을 만드는 AI Kit",
 };
 
-const STACK_LABEL: Record<string, string> = {
-  next: "React · Next.js",
-  python: "Python",
-  baas: "Supabase · Firebase",
-};
+export function recommendKit(a: Answers): Kit {
+  const picked: KitItem[] = [];
+  const add = (...xs: KitItem[]) => picked.push(...xs);
 
-// The skill that targets the user's biggest blocker goes first in the list.
-const PAIN_ITEMS: Record<string, KitItem[]> = {
-  start: [{ name: "idea-to-plan", kind: "스킬", desc: "아이디어를 단계별 할 일로 쪼개줘요" }],
-  errors: [{ name: "debug-buddy", kind: "스킬", desc: "에러 메시지를 쉬운 말로 풀어줘요" }],
-  design: [{ name: "design-taste", kind: "플러그인", desc: "AI가 만든 티 안 나는 UI" }],
-  deploy: [
-    { name: "deploy-checklist", kind: "스킬", desc: "배포 전 빠뜨린 것 점검" },
-    { name: "domain-setup", kind: "스킬", desc: "내 도메인 연결까지 안내" },
-  ],
-};
+  // The piece for the user's biggest blocker goes first.
+  if (a.pain === "errors") add(PIECES.selfReview, PIECES.simplify);
+  if (a.pain === "mistakes") add(PIECES.guard);
+  if (a.pain === "deploy") add(PIECES.connect);
 
-const BEGINNER_ITEM: KitItem = { name: "first-steps", kind: "스킬", desc: "모든 단계를 쉬운 말로 설명해줘요" };
-const BEGINNER_LEVELS = new Set(["none", "tutorial"]);
+  // Exactly one "일하는 순서" piece (draft rule R1).
+  add(a.level === "dev" && a.pain !== "start" ? PIECES.fast : PIECES.planFirst);
+  if (a.level === "none" || a.level === "tutorial") add(PIECES.plainTalk);
 
-export function recommendKit(answers: Answers): Kit {
-  const kit = KITS[answers.goal] ?? KITS.webapp;
-  const stackLabel = STACK_LABEL[answers.stack] ?? kit.stackLabel;
-  const all = [
-    ...(PAIN_ITEMS[answers.pain] ?? []),
-    ...(BEGINNER_LEVELS.has(answers.level) ? [BEGINNER_ITEM] : []),
-    ...kit.items,
-    ...COMMON,
-  ];
-  const items = all.filter((it, i) => all.findIndex((x) => x.name === it.name) === i);
-  return { title: kit.title, stackLabel, items };
+  // Screen pieces: 화면 품질 and AI 티 없애기 exclude each other (draft rule R2).
+  if (a.screen === "clean") add(PIECES.uiQuality);
+  if (a.screen === "unique") add(PIECES.uiUnique);
+  if (a.screen === "mine") add(PIECES.uiLink, PIECES.uiQuality);
+  if (a.goal === "webapp") add(PIECES.browserCheck);
+
+  add(PIECES.memory, PIECES.docs, PIECES.guard, PIECES.vetting);
+  // Any piece that needs a key brings 키 보관 (draft rule R6).
+  if (picked.includes(PIECES.connect)) add(PIECES.keyVault);
+
+  const items = picked.filter((it, i) => picked.indexOf(it) === i);
+  return { title: GOAL_TITLE[a.goal] ?? "나만의 AI Kit", items };
 }
 
 export function optionTitle(key: string, id: string | undefined) {
   return QUESTIONS.find((q) => q.key === key)?.options.find((o) => o.id === id)?.title;
 }
 
+// Prices and plans are NOT confirmed in DOC.true-plan (revenue model is still a proposal).
 export const PLANS = {
-  starter: { name: "Starter", monthly: 9900, desc: "키트 1개 · 기본 스킬 15종" },
-  pro: { name: "Pro", monthly: 19900, desc: "스킬 40종+ · 키트 무제한 전환" },
+  starter: { name: "Starter", monthly: 9900, desc: "AI Kit 1개" },
+  pro: { name: "Pro", monthly: 19900, desc: "AI Kit 무제한 · 자동 업데이트" },
 } as const;
 export type PlanId = keyof typeof PLANS;
+
+export function parsePlan(v: unknown): PlanId | undefined {
+  return typeof v === "string" && Object.hasOwn(PLANS, v) ? (v as PlanId) : undefined;
+}
+
+// Query string carrying quiz answers, the chosen plan and (optionally) the 1-based step.
+export function flowQuery(answers: Answers, plan?: PlanId, step?: number) {
+  const p = new URLSearchParams(answers);
+  if (plan) p.set("plan", plan);
+  if (step !== undefined) p.set("step", String(step + 1));
+  return p.toString();
+}
 
 export const won = (n: number) => `₩${n.toLocaleString("ko-KR")}`;
 // Yearly = 10 months price (2 months free).
