@@ -1,5 +1,4 @@
 import { TopBar } from "@/components/top-bar";
-import { Check } from "@/components/ui";
 import { QUESTIONS, optionTitle, recommendKit, type Answers } from "@/lib/quiz";
 import { CheckoutForm } from "./checkout-form";
 
@@ -18,35 +17,33 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   const chips = [
     optionTitle("goal", answers.goal),
     optionTitle("level", answers.level),
-    answers.stack === "unsure" ? `스택 추천받기 → ${kit.stackLabel}` : kit.stackLabel,
+    answers.stack === "unsure" ? `추천 스택: ${kit.stackLabel}` : kit.stackLabel,
     optionTitle("env", answers.env),
   ].filter(Boolean);
 
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar label="완료" progress={1} />
+      <TopBar step={QUESTIONS.length} total={QUESTIONS.length} label="진단 완료" />
       <CheckoutForm kitTitle={kit.title}>
-        <div className="flex flex-col gap-3.5">
-          <p className="font-mono text-sm font-bold tracking-[0.06em]">YOUR KIT IS READY</p>
-          <h1 className="text-3xl font-bold tracking-[-0.02em] md:text-[40px]">{kit.title}가 준비됐어요</h1>
-          <ul className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-5">
+          <h1 className="font-display text-[34px] leading-[1.2] md:text-[46px]">{kit.title}가 준비됐어요</h1>
+          <ul className="flex flex-wrap gap-2.5" aria-label="내 답변">
             {chips.map((c) => (
-              <li key={c} className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-[13px] font-medium text-mute">
+              <li key={c} className="rounded-[10px] border border-edge bg-cap px-3 py-1.5 text-sm font-medium">
                 {c}
               </li>
             ))}
           </ul>
         </div>
 
-        <section className="flex flex-col gap-5 rounded-[20px] border border-line bg-surface p-7">
-          <h2 className="text-[19px] font-bold">포함된 구성 · {kit.items.length}개</h2>
-          <ul className="flex flex-col gap-4">
+        <section className="flex flex-col gap-2 rounded-[28px] bg-cap p-7 md:p-8">
+          <h2 className="pb-3 text-lg font-semibold">키트에 들어 있는 {kit.items.length}가지</h2>
+          <ul className="flex flex-col">
             {kit.items.map((it) => (
-              <li key={it.name} className="flex flex-wrap items-center gap-3.5">
-                <Check />
+              <li key={it.name} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-edge py-3.5 first:border-t-0">
                 <span className="font-mono text-[15px] font-medium">{it.name}</span>
-                <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-[#7C3AED]">{it.kind}</span>
-                <span className="ml-auto text-sm text-mute">{it.desc}</span>
+                <span className="text-xs text-steel">{it.kind}</span>
+                <span className="ml-auto text-[15px] text-graphite">{it.desc}</span>
               </li>
             ))}
           </ul>

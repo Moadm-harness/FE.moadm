@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
-/* Tokens mirror the MOADM Figma file (light theme, black accent). */
+/*
+  MOADM tokens. Light surfaces, toned-down terminal green as the only accent.
+  Marketing pages (landing, /service, /why, /pricing) use the bg/surface/line/mute set;
+  quiz and checkout use the paper/cap/edge/graphite set.
+*/
 @theme inline {
+  --color-paper: #f6f7f9;
+  --color-cap: #ffffff;
+  --color-edge: #dcdee3;
+  --color-ink: #000000;
+  --color-graphite: #3d3f45;
+  --color-steel: #8b8e96;
+  --color-ok: #86cfa6;
+  /* Brand accent: toned-down terminal green. White text on it passes WCAG AA (~5:1). */
+  --color-accent: #2e7d5b;
+  --color-accent-hover: #256a4c;
+  --color-accent-tint: #eaf3ee;
+  --color-accent-deep: #1e3b2e;
+
   --color-bg: #ffffff;
   --color-bg-alt: #f4f4f5;
   --color-surface: #fafafa;
   --color-surface-2: #f0f0f2;
   --color-line: #e4e4e7;
-  --color-ink: #18181b;
   --color-mute: #52525b;
   --color-dim: #8a8a93;
-  --color-accent: #111113;
-  --color-accent-tint: #f4f4f5;
-  --color-term: #15151c;
-  --color-term-bar: #1c1c25;
-  --color-violet: #a78bfa;
-  --font-sans: var(--font-noto-kr);
+  --font-landing: var(--font-noto-kr);
+
+  --font-sans: var(--font-plex-kr);
+  --font-display: var(--font-black-han);
   --font-mono: var(--font-jetbrains);
 }
 
 body {
-  background: var(--color-bg);
+  background: var(--color-paper);
   color: var(--color-ink);
   word-break: keep-all;
+}
+
+/* Flat selectable tile. Selected = green border + tint. */
+.key {
+  background: var(--color-cap);
+  border: 1px solid var(--color-edge);
+  border-radius: 14px;
+  transition:
+    background-color 90ms,
+    border-color 90ms;
+}
+.key:hover {
+  border-color: var(--color-steel);
+}
+.key[data-on="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.key-dark {
+  background: var(--color-accent);
+  color: #fff;
+  border-color: var(--color-accent);
+}
+.key-dark:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    transition: none;
+  }
 }
