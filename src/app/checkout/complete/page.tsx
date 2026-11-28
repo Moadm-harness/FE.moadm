@@ -17,7 +17,9 @@ import {
   visibleQuestions,
   won,
 } from "@/lib/quiz";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/components/copy-button";
+import { MyKitLink } from "./my-kit-link";
+import { SaveKit } from "./save-kit";
 
 export const instant = false;
 
@@ -123,7 +125,9 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
           </dl>
         </section>
 
+        <SaveKit code={code} answers={answers} plan={plan} yearly={yearly} />
         <div className="flex flex-wrap items-center gap-4">
+          <MyKitLink />
           <ButtonLink href={`/start?${flowQuery(answers, plan, 0)}`} variant="ghost">
             AI Kit 다시 만들기
           </ButtonLink>

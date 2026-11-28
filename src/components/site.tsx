@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ButtonLink, Check, Logo } from "@/components/landing-ui";
+import { AccountLinks } from "@/components/account-links";
 import { NavLinks } from "@/components/nav-links";
 import { PLANS, won } from "@/lib/quiz";
 
@@ -11,10 +12,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <div className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
         <header className="flex items-center justify-between px-6 py-5 lg:px-[120px]">
           <Logo />
-          <NavLinks className="hidden gap-10 text-[15px] font-medium text-mute md:flex" />
-          <ButtonLink href="/start" variant="ghost" className="!h-10 !px-4 !text-[15px]">
-            시작하기
-          </ButtonLink>
+          <NavLinks className="hidden gap-7 text-[15px] font-medium text-mute md:flex lg:gap-10" />
+          <AccountLinks />
         </header>
         <NavLinks className="flex gap-6 overflow-x-auto border-t border-line px-6 py-3 text-[15px] font-medium text-mute md:hidden" />
       </div>
@@ -72,7 +71,6 @@ export function PricingSection() {
       <div className="flex flex-col items-center gap-4 text-center">
         <Eyebrow>가격</Eyebrow>
         <h2 className="text-3xl font-bold tracking-[-0.02em] md:text-[44px]">커피 두 잔 값으로 시작하세요</h2>
-        <p className="text-[17px] text-mute">모든 플랜 7일 무료 · 위약금 없이 언제든 해지</p>
       </div>
       <div className="grid w-full max-w-[904px] gap-6 md:grid-cols-2">
         {PLAN_CARDS.map(({ id, tagline, feats }) => {

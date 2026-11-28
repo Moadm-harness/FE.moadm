@@ -29,10 +29,6 @@ export default function Home() {
     <SiteShell>
       {/* Hero */}
       <section className="flex flex-col items-center gap-7 px-6 pt-20 pb-24 text-center lg:pt-[110px] lg:pb-[120px]">
-        <p className="flex items-center gap-2.5 border border-line bg-surface py-2 pr-4 pl-2 text-sm font-medium text-mute">
-          <span className="bg-accent px-2.5 py-0.5 text-xs font-bold text-white">NEW</span>
-          Claude · Codex · Gemini 등 쓰는 AI 도구에 바로 연결돼요
-        </p>
         <h1 className="text-[44px] leading-[1.18] font-bold tracking-[-0.03em] md:text-[76px]">
           코딩 몰라도 괜찮아요.
           <br />
@@ -49,7 +45,6 @@ export default function Home() {
             서비스 둘러보기
           </ButtonLink>
         </div>
-        <p className="text-sm text-dim">7일 무료 체험 · 언제든 해지 · 연결 명령어 한 줄</p>
       </section>
 
       {/* 서비스 소개 (#service) and 왜 Moadm (#why): one page, reached by scrolling or from the header. */}
@@ -105,9 +100,11 @@ export default function Home() {
         <div className="flex flex-col items-start justify-between gap-6 border border-line bg-surface px-8 py-8 md:flex-row md:items-center">
           <div className="flex flex-col gap-2">
             <p className="text-xl font-bold">다른 사람이 만든 AI Kit도 고를 수 있어요</p>
-            <p className="text-mute">잘 만드는 사람이 올린 AI Kit을 골라 바로 연결해요. 곧 열려요.</p>
+            <p className="text-mute">잘 만드는 사람이 미리 묶어 둔 AI Kit을 골라 바로 연결해요.</p>
           </div>
-          <span className="bg-surface-2 px-3 py-1 text-sm font-bold text-mute">준비 중</span>
+          <ButtonLink href="/kits" variant="ghost" className="shrink-0">
+            AI Kit 둘러보기
+          </ButtonLink>
         </div>
       </section>
 
