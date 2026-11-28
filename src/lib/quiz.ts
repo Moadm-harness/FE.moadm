@@ -3,7 +3,7 @@
 // combines pieces by their character, not by tech stack (D-10), never says "하네스" to users (D-12/13).
 // Question wording, pieces and combination rules below are still UNCONFIRMED drafts (unconfirmed/survey.md).
 
-export type Option = { id: string; glyph: string; title: string; desc: string };
+export type Option = { id: string; title: string; desc: string };
 export type Answers = Record<string, string>;
 export type Question = {
   key: string;
@@ -24,14 +24,14 @@ export const QUESTIONS: Question[] = [
     title: "어떤 AI 도구를 쓰세요?",
     help: "쓰는 도구에 맞는 연결 방법을 알려드려요.",
     options: [
-      { id: "claude", glyph: "Cl", title: "Claude", desc: "Claude Code, Claude 앱" },
-      { id: "codex", glyph: "Cx", title: "Codex", desc: "OpenAI Codex" },
-      { id: "gemini", glyph: "Ge", title: "Gemini", desc: "Gemini CLI" },
-      { id: "antigravity", glyph: "Ag", title: "Antigravity", desc: "Google Antigravity" },
-      { id: "grok", glyph: "Gr", title: "Grok", desc: "xAI Grok" },
-      { id: "kimi", glyph: "Ki", title: "Kimi", desc: "Moonshot Kimi" },
-      { id: "opencode", glyph: "Oc", title: "OpenCode", desc: "오픈소스 코딩 도구" },
-      { id: "other", glyph: "…", title: "다른 도구 / 아직 없어요", desc: "시작할 도구부터 같이 골라요" },
+      { id: "claude", title: "Claude", desc: "Claude Code, Claude 앱" },
+      { id: "codex", title: "Codex", desc: "OpenAI Codex" },
+      { id: "gemini", title: "Gemini", desc: "Gemini CLI" },
+      { id: "antigravity", title: "Antigravity", desc: "Google Antigravity" },
+      { id: "grok", title: "Grok", desc: "xAI Grok" },
+      { id: "kimi", title: "Kimi", desc: "Moonshot Kimi" },
+      { id: "opencode", title: "OpenCode", desc: "오픈소스 코딩 도구" },
+      { id: "other", title: "다른 도구 / 아직 없어요", desc: "시작할 도구부터 같이 골라요" },
     ],
   },
   {
@@ -40,10 +40,10 @@ export const QUESTIONS: Question[] = [
     title: "AI로 무엇을 만들고 싶으세요?",
     help: "딱 하나만 골라주세요. 나중에 언제든 바꿀 수 있어요.",
     options: [
-      { id: "website", glyph: "◐", title: "웹사이트", desc: "포트폴리오, 가게·브랜드 홈페이지" },
-      { id: "webapp", glyph: "</>", title: "나만의 서비스", desc: "로그인, 결제가 있는 웹 서비스" },
-      { id: "automation", glyph: "⚙", title: "업무 자동화", desc: "엑셀 정리, 메일 발송, 자료 모으기" },
-      { id: "game", glyph: "▶", title: "게임 / 재미", desc: "브라우저 게임, 인터랙티브 작품" },
+      { id: "website", title: "웹사이트", desc: "포트폴리오, 가게·브랜드 홈페이지" },
+      { id: "webapp", title: "나만의 서비스", desc: "로그인, 결제가 있는 웹 서비스" },
+      { id: "automation", title: "업무 자동화", desc: "엑셀 정리, 메일 발송, 자료 모으기" },
+      { id: "game", title: "게임 / 재미", desc: "브라우저 게임, 인터랙티브 작품" },
     ],
   },
   {
@@ -53,9 +53,9 @@ export const QUESTIONS: Question[] = [
     help: "AI가 화면을 만들 때 어떤 쪽에 힘을 줄지 정해요.",
     when: (a) => UI_GOALS.has(a.goal),
     options: [
-      { id: "clean", glyph: "▢", title: "깔끔하고 빠르게", desc: "무난하고 보기 좋은 화면이면 충분해요" },
-      { id: "unique", glyph: "✦", title: "남과 다르게", desc: "AI가 만든 티가 안 났으면 좋겠어요" },
-      { id: "mine", glyph: "◧", title: "내 디자인 그대로", desc: "Figma 같은 디자인 파일이 있어요" },
+      { id: "clean", title: "깔끔하고 빠르게", desc: "무난하고 보기 좋은 화면이면 충분해요" },
+      { id: "unique", title: "남과 다르게", desc: "AI가 만든 티가 안 났으면 좋겠어요" },
+      { id: "mine", title: "내 디자인 그대로", desc: "Figma 같은 디자인 파일이 있어요" },
     ],
   },
   {
@@ -64,10 +64,10 @@ export const QUESTIONS: Question[] = [
     title: "코딩, 얼마나 해보셨어요?",
     help: "솔직하게 골라주세요. AI가 설명하는 난이도를 맞춰 드려요.",
     options: [
-      { id: "none", glyph: "0", title: "처음이에요", desc: "터미널, 코드 둘 다 낯설어요" },
-      { id: "tutorial", glyph: "1", title: "따라 해본 적 있어요", desc: "강의·튜토리얼을 조금 따라 해봤어요" },
-      { id: "ai-built", glyph: "2", title: "AI로 만들어 봤어요", desc: "뭔가 만들긴 했는데 자꾸 막혀요" },
-      { id: "dev", glyph: "3", title: "개발 경험 있어요", desc: "코드는 읽을 줄 알아요, 세팅이 귀찮을 뿐" },
+      { id: "none", title: "처음이에요", desc: "터미널, 코드 둘 다 낯설어요" },
+      { id: "tutorial", title: "따라 해본 적 있어요", desc: "강의·튜토리얼을 조금 따라 해봤어요" },
+      { id: "ai-built", title: "AI로 만들어 봤어요", desc: "뭔가 만들긴 했는데 자꾸 막혀요" },
+      { id: "dev", title: "개발 경험 있어요", desc: "코드는 읽을 줄 알아요, 세팅이 귀찮을 뿐" },
     ],
   },
   {
@@ -76,10 +76,10 @@ export const QUESTIONS: Question[] = [
     title: "지금 제일 막히는 건 뭐예요?",
     help: "가장 가까운 하나를 골라주세요. 그 부분을 먼저 챙겨 드려요.",
     options: [
-      { id: "start", glyph: "?!", title: "어디서부터 시작할지", desc: "아이디어는 있는데 첫 단계를 모르겠어요" },
-      { id: "errors", glyph: "!!", title: "에러가 계속 나요", desc: "빨간 글씨가 뜨면 뭘 해야 할지 몰라요" },
-      { id: "mistakes", glyph: "⚠", title: "AI가 뭘 망칠까 봐 무서워요", desc: "파일을 지우거나 돈이 드는 일을 할까 봐요" },
-      { id: "deploy", glyph: "↑", title: "배포·공유가 어려워요", desc: "내 컴퓨터 밖으로 꺼내는 법을 몰라요" },
+      { id: "start", title: "어디서부터 시작할지", desc: "아이디어는 있는데 첫 단계를 모르겠어요" },
+      { id: "errors", title: "에러가 계속 나요", desc: "빨간 글씨가 뜨면 뭘 해야 할지 몰라요" },
+      { id: "mistakes", title: "AI가 뭘 망칠까 봐 무서워요", desc: "파일을 지우거나 돈이 드는 일을 할까 봐요" },
+      { id: "deploy", title: "배포·공유가 어려워요", desc: "내 컴퓨터 밖으로 꺼내는 법을 몰라요" },
     ],
   },
 ];
@@ -195,6 +195,22 @@ export function flowQuery(answers: Answers, plan?: PlanId, step?: number) {
   if (plan) p.set("plan", plan);
   if (step !== undefined) p.set("step", String(step + 1));
   return p.toString();
+}
+
+// shortcut: kit code is a client-side hash of the answers; replace with the id the backend issues after payment.
+export function kitCode(answers: Answers) {
+  const s = visibleQuestions(answers)
+    .map((q) => answers[q.key] ?? "")
+    .join("|");
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36).padStart(7, "0").slice(-7);
+}
+
+// D-07: users get a connection prompt, never files. The AI tool fetches and updates the kit remotely.
+// shortcut: URL format is a placeholder until the connection server exists.
+export function connectPrompt(code: string) {
+  return `Moadm AI Kit을 연결해 줘. 연결 주소: https://moadm.app/connect/${code}`;
 }
 
 export const won = (n: number) => `₩${n.toLocaleString("ko-KR")}`;

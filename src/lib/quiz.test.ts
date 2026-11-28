@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   QUESTIONS,
+  connectPrompt,
+  kitCode,
   firstUnanswered,
   flowQuery,
   parseAnswers,
@@ -64,4 +66,12 @@ test("AI Kit: blocker piece first, one work-order piece, exclusive screen pieces
   assert.ok(names.includes("키 보관"));
   assert.ok(names.includes("쉬운 설명"));
   assert.ok(!recommendKit({ goal: "automation", level: "dev", pain: "errors" }).items.some((i) => i.name === "키 보관"));
+});
+
+test("kitCode is stable, 7 chars, and changes with the answers", () => {
+  const a = { tool: "claude", goal: "webapp", screen: "clean", level: "none", pain: "deploy" };
+  assert.equal(kitCode(a), kitCode({ ...a }));
+  assert.match(kitCode(a), /^[0-9a-z]{7}$/);
+  assert.notEqual(kitCode(a), kitCode({ ...a, tool: "codex" }));
+  assert.ok(connectPrompt(kitCode(a)).includes(kitCode(a)));
 });

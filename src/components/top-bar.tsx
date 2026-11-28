@@ -10,7 +10,7 @@ export function TopBar({ step, total, label }: { step: number; total: number; la
         {Array.from({ length: total }, (_, i) => (
           <span
             key={i}
-            className={`h-2.5 w-5 rounded-full transition-colors md:w-10 ${i < step ? "bg-accent" : "bg-edge"}`}
+            className={`h-2.5 w-5 transition-colors md:w-10 ${i < step ? "bg-accent" : "bg-edge"}`}
           />
         ))}
       </div>

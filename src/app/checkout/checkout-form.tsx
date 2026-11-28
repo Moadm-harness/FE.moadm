@@ -1,23 +1,28 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button, Check } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
 
 const METHODS = ["신용·체크카드", "카카오페이", "토스페이", "네이버페이"] as const;
 
-const panel = "flex flex-col gap-5 rounded-[28px] bg-cap p-7 md:p-8";
+const panel = "flex flex-col gap-5 bg-cap p-7 md:p-8";
 const keyFocus = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink";
 
 export function CheckoutForm({
   kitTitle,
   initialPlan,
+  answersQuery,
   children,
 }: {
   kitTitle: string;
   initialPlan?: PlanId;
+  /** Quiz answers as a query string, carried to the complete page. */
+  answersQuery: string;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [plan, setPlan] = useState<PlanId>(initialPlan ?? "pro");
   const formRef = useRef<HTMLFormElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
@@ -25,16 +30,21 @@ export function CheckoutForm({
   const [yearly, setYearly] = useState(false);
   const [method, setMethod] = useState<(typeof METHODS)[number]>(METHODS[0]);
   const [agreed, setAgreed] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [paying, setPaying] = useState(false);
 
   const price = priceFor(plan, yearly);
   const unit = yearly ? "매년" : "매월";
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!agreed) return;
-    // shortcut: no PG integration yet; wire Toss Payments (or similar) widget here and confirm on the server.
-    setNotice(`${PLANS[plan].name}, ${method} 선택됨. 결제 연동은 준비 중이에요.`);
+    if (!agreed || paying) return;
+    setPaying(true);
+    // shortcut: no PG integration yet, so this goes straight to the complete page.
+    // Wire the PG widget (e.g. Toss Payments) here with `method`, and redirect only after the server confirms.
+    const q = new URLSearchParams(answersQuery);
+    q.set("plan", plan);
+    if (yearly) q.set("billing", "yearly");
+    router.push(`/checkout/complete?${q}`);
   }
 
   // Mobile bar: pay right away if terms are accepted, otherwise bring the user to the consent checkbox.
@@ -63,14 +73,14 @@ export function CheckoutForm({
             <h2 className="text-lg font-semibold" aria-hidden>
               플랜
             </h2>
-            <div className="flex rounded-xl bg-paper p-1" role="group" aria-label="결제 주기">
+            <div className="flex bg-paper p-1" role="group" aria-label="결제 주기">
               {[false, true].map((y) => (
                 <button
                   key={String(y)}
                   type="button"
                   aria-pressed={yearly === y}
                   onClick={() => setYearly(y)}
-                  className={`rounded-[9px] px-4 py-2 text-sm font-medium transition-colors ${yearly === y ? "bg-cap text-ink" : "text-steel"}`}
+                  className={` px-4 py-2 text-sm font-medium transition-colors ${yearly === y ? "bg-cap text-ink" : "text-steel"}`}
                 >
                   {y ? "연간 (2개월 무료)" : "월간"}
                 </button>
@@ -105,7 +115,7 @@ export function CheckoutForm({
               <label
                 key={m}
                 data-on={method === m}
-                className={`key cursor-pointer !rounded-xl py-3.5 text-center text-[15px] font-medium ${keyFocus}`}
+                className={`key cursor-pointer py-3.5 text-center text-[15px] font-medium ${keyFocus}`}
               >
                 <input type="radio" name="method" className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
                 {m}
@@ -121,7 +131,7 @@ export function CheckoutForm({
         </fieldset>
       </div>
 
-      <aside ref={summaryRef} className="flex scroll-mb-32 flex-col gap-6 rounded-[28px] bg-accent-deep p-7 text-white md:p-8 lg:sticky lg:top-6">
+      <aside ref={summaryRef} className="flex scroll-mb-32 flex-col gap-6 bg-accent-deep p-7 text-white md:p-8 lg:sticky lg:top-6">
         <h2 className="text-lg font-semibold">주문 요약</h2>
         <dl className="flex flex-col gap-3.5 text-[15px]">
           <Row label={`${PLANS[plan].name} 플랜`} value={`${won(price)} ${unit}`} />
@@ -146,15 +156,9 @@ export function CheckoutForm({
           />
           이용약관과 정기결제에 동의해요 (필수)
         </label>
-        <Button type="submit" variant="ghost" disabled={!agreed} className="w-full !py-4 !text-[17px]">
-          7일 무료로 시작하기
+        <Button type="submit" variant="ghost" disabled={!agreed || paying} className="w-full">
+          {paying ? "처리 중…" : "7일 무료로 시작하기"}
         </Button>
-        {notice && (
-          <p role="status" className="flex items-center gap-2 text-sm text-white/80">
-            <Check className="text-ok" />
-            {notice}
-          </p>
-        )}
       </aside>
 
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t border-edge bg-cap px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:hidden">
@@ -162,7 +166,7 @@ export function CheckoutForm({
           <span className="text-sm text-steel">오늘 결제</span>
           <span className="font-display text-xl">₩0</span>
         </div>
-        <Button type="button" onClick={mobilePay} className="flex-1 !py-3.5">
+        <Button type="button" onClick={mobilePay} className="flex-1">
           {agreed ? "7일 무료로 시작하기" : "약관 동의하고 시작하기"}
         </Button>
       </div>

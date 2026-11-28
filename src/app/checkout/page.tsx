@@ -25,14 +25,14 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   return (
     <div className="flex flex-1 flex-col">
       <TopBar step={total} total={total} label="AI Kit 만들기 완료" />
-      <CheckoutForm kitTitle={kit.title} initialPlan={plan}>
+      <CheckoutForm kitTitle={kit.title} initialPlan={plan} answersQuery={flowQuery(answers)}>
         <div className="flex flex-col gap-5">
           <p className="text-[15px] font-medium text-steel">나만의 AI Kit이 준비됐어요</p>
           <h1 className="font-display text-[34px] leading-[1.2] md:text-[46px]">{kit.title}</h1>
           <div className="flex flex-wrap items-center gap-2.5">
             <ul className="flex flex-wrap gap-2.5" aria-label="내 답변">
               {chips.map((c) => (
-                <li key={c} className="rounded-[10px] border border-edge bg-cap px-3 py-1.5 text-sm font-medium">
+                <li key={c} className=" border border-edge bg-cap px-3 py-1.5 text-sm font-medium">
                   {c}
                 </li>
               ))}
@@ -46,7 +46,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
           </div>
         </div>
 
-        <section className="flex flex-col gap-2 rounded-[28px] bg-cap p-7 md:p-8">
+        <section className="flex flex-col gap-2 bg-cap p-7 md:p-8">
           <h2 className="text-lg font-semibold">AI Kit에 들어 있는 {kit.items.length}가지</h2>
           <p className="pb-3 text-sm text-graphite">파일을 받을 필요 없어요. 연결 명령어 한 줄이면 AI 도구가 알아서 받아 오고, 업데이트도 자동이에요.</p>
           <ul className="flex flex-col">

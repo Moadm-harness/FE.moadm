@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2.5" aria-label="Moadm 홈">
-      <span className="flex size-8 items-center justify-center rounded-[9px] bg-accent font-display text-[15px] text-white" aria-hidden>
+      <span className="flex size-8 items-center justify-center bg-accent font-display text-[15px] text-white" aria-hidden>
         M
       </span>
       <span className={`font-display text-[22px] tracking-[0.02em] ${compact ? "hidden sm:inline" : ""}`}>Moadm</span>
@@ -14,7 +14,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 }
 
 const base =
-  "key inline-flex items-center justify-center gap-2 px-6 py-3.5 text-[16px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-35";
+  "key inline-flex h-12 items-center justify-center gap-2 px-6 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-35";
 const variants = {
   primary: "key-dark",
   ghost: "text-ink",

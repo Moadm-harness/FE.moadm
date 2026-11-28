@@ -49,7 +49,7 @@ export function Quiz({ step, answers, plan }: { step: number; answers: Answers; 
               <label
                 key={o.id}
                 data-on={on}
-                className="key relative flex cursor-pointer flex-col gap-6 p-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink"
+                className="key relative flex cursor-pointer items-start gap-4 p-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink"
               >
                 <input
                   type="radio"
@@ -59,20 +59,15 @@ export function Quiz({ step, answers, plan }: { step: number; answers: Answers; 
                   onChange={() => pick(o.id)}
                   className="sr-only"
                 />
-                <span className="flex items-start justify-between">
-                  <span className="font-mono text-sm text-steel" aria-hidden>
-                    {o.glyph}
-                  </span>
-                  <span
-                    className={`flex size-6 items-center justify-center rounded-full transition-colors ${on ? "bg-accent text-white" : "border border-edge text-transparent"}`}
-                    aria-hidden
-                  >
-                    <Check className="size-3.5" />
-                  </span>
-                </span>
-                <span className="flex flex-col gap-1.5">
+                <span className="flex flex-1 flex-col gap-1.5">
                   <span className="text-[19px] font-semibold">{o.title}</span>
                   <span className="text-[15px] leading-relaxed text-graphite">{o.desc}</span>
+                </span>
+                <span
+                  className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full transition-colors ${on ? "bg-accent text-white" : "border border-edge text-transparent"}`}
+                  aria-hidden
+                >
+                  <Check className="size-3.5" />
                 </span>
               </label>
             );

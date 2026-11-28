@@ -1,31 +1,18 @@
 import type { Metadata } from "next";
-import { Black_Han_Sans, IBM_Plex_Sans_KR, JetBrains_Mono, Noto_Sans_KR } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-// Landing page keeps its original typeface.
-const notoKr = Noto_Sans_KR({
-  variable: "--font-noto-kr",
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "900"],
-});
-
-const plexKr = IBM_Plex_Sans_KR({
-  variable: "--font-plex-kr",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const blackHan = Black_Han_Sans({
-  variable: "--font-black-han",
-  subsets: ["latin"],
-  weight: "400",
-});
-
+// Mono is only for code-like text (URLs, error messages).
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
   weight: ["400", "500", "700"],
 });
+
+// Pretendard (Wanted Design System typeface). Not on Google Fonts, so it loads from the
+// official dynamic-subset CDN build, which only downloads the Korean glyph ranges a page uses.
+const PRETENDARD_CSS =
+  "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
 
 export const metadata: Metadata = {
   title: "Moadm — 코딩 몰라도 쓰는 나만의 AI Kit",
@@ -35,10 +22,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ko"
-      className={`${plexKr.variable} ${blackHan.variable} ${notoKr.variable} ${jetbrains.variable} h-full antialiased`}
-    >
+    <html lang="ko" className={`${jetbrains.variable} h-full antialiased`}>
+      <head>
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={PRETENDARD_CSS} crossOrigin="anonymous" />
+      </head>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );
