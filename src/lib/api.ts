@@ -37,6 +37,8 @@ export type Api = {
   createKit(answers: Answers, name?: string): Promise<Kit>;
   listKits(): Promise<{ kits: KitSummary[] }>;
   getKit(kitId: string): Promise<Kit>;
+  /** At least one field. Changing answers bumps the version. */
+  updateKit(kitId: string, patch: { name?: string; answers?: Answers }): Promise<Kit>;
   deleteKit(kitId: string): Promise<void>;
   connection(kitId: string): Promise<Connection>;
   accountKey(): Promise<AccountKeyStatus>;
@@ -68,7 +70,7 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && auth) signOut();
+    if (res.status === 401 && auth) signOut("expired");
     throw new ApiError(res.status, data.code ?? "INTERNAL_ERROR", data.message ?? "", data.details ?? []);
   }
   return data as T;
@@ -80,6 +82,7 @@ const httpApi: Api = {
   createKit: (answers, name) => call("POST", "/kits", name ? { name, answers } : { answers }),
   listKits: () => call("GET", "/kits"),
   getKit: (id) => call("GET", `/kits/${encodeURIComponent(id)}`),
+  updateKit: (id, patch) => call("PUT", `/kits/${encodeURIComponent(id)}`, patch),
   deleteKit: (id) => call("DELETE", `/kits/${encodeURIComponent(id)}`),
   connection: (id) => call("POST", `/kits/${encodeURIComponent(id)}/connection`),
   accountKey: () => call("GET", "/account/key"),

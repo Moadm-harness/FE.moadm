@@ -44,7 +44,12 @@ export function subscribeSession(onChange: () => void) {
   };
 }
 
+// True when the last sign-out came from an expired/rejected token, not the logout button.
+let expired = false;
+export const signedOutByExpiry = () => expired;
+
 export function signIn(session: Session) {
+  expired = false;
   localStorage.setItem(KEY, JSON.stringify(session));
   window.dispatchEvent(new Event(EVENT));
 }
@@ -55,7 +60,8 @@ export function updateTokens(t: Pick<Session, "token" | "refreshToken" | "expire
   if (s) signIn({ ...s, ...t });
 }
 
-export function signOut() {
+export function signOut(reason?: "expired") {
+  expired = reason === "expired";
   localStorage.removeItem(KEY);
   window.dispatchEvent(new Event(EVENT));
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site";
+import { AccountKey } from "./account-key";
 import { CloudCredentials } from "./cloud-credentials";
 import { MyKits } from "./my-kits";
 
@@ -14,6 +15,7 @@ export default function MyPage() {
           <p className="text-[17px] text-mute">만든 AI Kit을 다시 연결하거나 관리할 수 있어요.</p>
         </div>
         <MyKits />
+        <AccountKey />
         <CloudCredentials />
       </section>
     </SiteShell>

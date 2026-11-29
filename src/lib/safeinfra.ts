@@ -45,16 +45,8 @@ const send: Transport = BASE ? httpTransport : mockTransport;
 
 const unauthorized = () => new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
 
-// The server ended the session (refresh rejected): log out and come back here after logging in again.
-function forceSignOut() {
-  signOut();
-  // Pages that log in don't call authed APIs; never wrap them in ?next= (no redirect loops).
-  if (/^\/(login|auth\/)/.test(window.location.pathname)) return;
-  const here = `${window.location.pathname}${window.location.search}`;
-  // Called from outside React, so there is no router; a full load also clears in-memory state.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`/login?next=${encodeURIComponent(safeNext(here))}`);
-}
+// The server ended the session (refresh rejected). useRequireLogin sends the user to login and back.
+const forceSignOut = () => signOut("expired");
 
 const tokens = createTokenManager({
   read: getSessionSnapshot,
