@@ -20,6 +20,7 @@ import {
 import { CopyButton } from "@/components/copy-button";
 import { MyKitLink } from "./my-kit-link";
 import { SaveKit } from "./save-kit";
+import { SubscriptionStatus } from "./subscription-status";
 
 export const instant = false;
 
@@ -40,7 +41,7 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
   const plan = parsePlan(sp.plan) ?? "pro";
   const yearly = sp.billing === "yearly";
 
-  // shortcut: reaching this page means "paid" until the PG confirms payments server-side; then check the order id instead.
+  // Paddle's checkout.completed event brings users here; SubscriptionStatus confirms the subscription with the server.
   const total = visibleQuestions(answers).length;
   const missing = firstUnanswered(answers);
   if (missing < total) redirect(`/start?${flowQuery(answers, plan, missing)}`);
@@ -80,6 +81,7 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
               {trialEnd}까지 무료예요. 그 전에 해지하면 요금이 청구되지 않아요.
             </p>
           </div>
+          <SubscriptionStatus />
         </div>
 
         <section className="flex flex-col gap-6 border border-line bg-cap p-7 md:p-8" aria-labelledby="connect-title">
@@ -134,7 +136,13 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
           <Link href="/" className="text-[15px] font-medium text-steel hover:text-ink">
             홈으로
           </Link>
-          <p className="w-full text-sm text-steel">구독 변경과 해지는 곧 지원할 예정이에요.</p>
+          <p className="w-full text-sm text-steel">
+            구독 변경과 해지는{" "}
+            <Link href="/my" className="font-medium underline underline-offset-4 hover:text-ink">
+              내 AI Kit
+            </Link>
+            에서 할 수 있어요.
+          </p>
         </div>
       </main>
     </div>

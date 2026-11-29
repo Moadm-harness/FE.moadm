@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useSession } from "@/components/account-links";
 import { Button } from "@/components/ui";
+import { ApiError, api, errorMessage, usingMock } from "@/lib/api";
+import { priceId } from "@/lib/billing";
+import { openCheckout, paddleConfigured } from "@/lib/paddle";
 import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
-
-const METHODS = ["신용·체크카드", "카카오페이", "토스페이", "네이버페이"] as const;
 
 const panel = "flex flex-col gap-5 border border-line bg-cap p-7 md:p-8";
 const keyFocus = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink";
@@ -13,38 +15,76 @@ const keyFocus = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-of
 export function CheckoutForm({
   kitTitle,
   initialPlan,
+  initialYearly = false,
   answersQuery,
   children,
 }: {
   kitTitle: string;
   initialPlan?: PlanId;
+  initialYearly?: boolean;
   /** Quiz answers as a query string, carried to the complete page. */
   answersQuery: string;
   children: ReactNode;
 }) {
   const router = useRouter();
+  const session = useSession();
   const [plan, setPlan] = useState<PlanId>(initialPlan ?? "pro");
   const formRef = useRef<HTMLFormElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const agreeRef = useRef<HTMLInputElement>(null);
-  const [yearly, setYearly] = useState(false);
-  const [method, setMethod] = useState<(typeof METHODS)[number]>(METHODS[0]);
+  const [yearly, setYearly] = useState(initialYearly);
   const [agreed, setAgreed] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [error, setError] = useState("");
 
   const price = priceFor(plan, yearly);
   const unit = yearly ? "매년" : "매월";
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!agreed || paying) return;
-    setPaying(true);
-    // shortcut: no PG integration yet, so this goes straight to the complete page.
-    // Wire the PG widget (e.g. Toss Payments) here with `method`, and redirect only after the server confirms.
+  function completeUrl() {
     const q = new URLSearchParams(answersQuery);
     q.set("plan", plan);
     if (yearly) q.set("billing", "yearly");
-    router.push(`/checkout/complete?${q}`);
+    return `/checkout/complete?${q}`;
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!agreed || paying) return;
+    // The subscription is tied to the account (customData.user_id), so log in first and come back here.
+    if (!session) {
+      const back = new URLSearchParams(answersQuery);
+      back.set("plan", plan);
+      if (yearly) back.set("billing", "yearly"); // keep the chosen interval across the login round trip
+      router.push(`/login?next=${encodeURIComponent(`/checkout?${back}`)}`);
+      return;
+    }
+    setPaying(true);
+    setError("");
+    const interval = yearly ? "year" : "month";
+    try {
+      if (paddleConfigured) {
+        const { plans } = await api.plans();
+        const id = priceId(plans, plan, interval);
+        if (!id) throw new Error("no price");
+        await openCheckout({
+          priceId: id,
+          userId: session.userId,
+          email: session.email,
+          // The subscription itself appears once Paddle's webhook reaches the server; the complete page re-checks it.
+          onCompleted: () => router.push(completeUrl()),
+          onClosed: () => setPaying(false),
+        });
+      } else if (usingMock && api.mockCheckout) {
+        // shortcut: mock backend without Paddle — pretend the checkout and webhook happened.
+        await api.mockCheckout(plan, interval);
+        router.push(completeUrl());
+      } else {
+        throw new Error("Paddle is not configured");
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? errorMessage(err) : "결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setPaying(false);
+    }
   }
 
   // Mobile bar: pay right away if terms are accepted, otherwise bring the user to the consent checkbox.
@@ -105,30 +145,7 @@ export function CheckoutForm({
           </div>
         </fieldset>
 
-        <fieldset className={panel}>
-          <legend className="sr-only">결제 수단</legend>
-          <h2 className="text-lg font-semibold" aria-hidden>
-            결제 수단
-          </h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {METHODS.map((m) => (
-              <label
-                key={m}
-                data-on={method === m}
-                className={`key cursor-pointer py-3.5 text-center text-[15px] font-medium ${keyFocus}`}
-              >
-                <input type="radio" name="method" className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
-                {m}
-              </label>
-            ))}
-          </div>
-          {/* Card numbers are entered only inside the PG's secure window, never in our own inputs. */}
-          <p className="text-[15px] text-graphite">
-            {method === METHODS[0]
-              ? "카드 정보는 다음 단계의 결제창에서 입력해요."
-              : `다음 단계에서 ${method} 결제창이 열려요.`}
-          </p>
-        </fieldset>
+        <p className="text-[15px] text-graphite">결제 수단은 다음 단계의 결제창에서 골라요. 카드 정보는 결제창 안에서만 입력해요.</p>
       </div>
 
       <aside
@@ -160,8 +177,13 @@ export function CheckoutForm({
           [필수] 이용약관 및 정기결제 동의
         </label>
         <Button type="submit" variant="ghost" disabled={!agreed || paying} className="w-full">
-          {paying ? "처리 중…" : "7일 무료로 시작하기"}
+          {paying ? "처리 중…" : session ? "7일 무료로 시작하기" : "로그인하고 시작하기"}
         </Button>
+        {error && (
+          <p role="alert" className="text-sm text-white">
+            {error}
+          </p>
+        )}
       </aside>
 
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-4 border-t border-edge bg-cap px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:hidden">

@@ -25,7 +25,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   return (
     <div className="flex flex-1 flex-col">
       <TopBar step={total} total={total} label="AI Kit 만들기 완료" />
-      <CheckoutForm kitTitle={kit.title} initialPlan={plan} answersQuery={flowQuery(answers)}>
+      <CheckoutForm kitTitle={kit.title} initialPlan={plan} initialYearly={sp.billing === "yearly"} answersQuery={flowQuery(answers)}>
         <div className="flex flex-col gap-5">
           <p className="text-[15px] font-medium text-steel">추천 결과</p>
           <h1 className="font-display text-[34px] leading-[1.2] md:text-[46px]">{kit.title}</h1>
