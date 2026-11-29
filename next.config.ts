@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
       { source: "/pricing", destination: "/#pricing", permanent: false },
     ];
   },
+  // FE issue #3: these URLs carry a login token or an OAuth request id; don't send them as Referer.
+  async headers() {
+    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
+    return [
+      { source: "/auth/verify", headers: noReferrer },
+      { source: "/oauth/consent", headers: noReferrer },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

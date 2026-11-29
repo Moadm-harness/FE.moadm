@@ -1,6 +1,7 @@
 // Client for the preset marketplace (FE issue #4, prefix /v1). Same switch as lib/api.ts:
 // with NEXT_PUBLIC_API_URL unset, calls go to the in-browser mock below.
-import { ApiError, token } from "./api";
+import { ApiError } from "./api";
+import { accessToken } from "./safeinfra";
 import { getSessionSnapshot } from "./session";
 import { validatePreset, validateSource, type Source } from "./market-rules";
 
@@ -79,7 +80,7 @@ const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
 async function send(method: string, path: string, body?: FormData | object, auth = true): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (auth) headers.Authorization = `Bearer ${token()}`;
+  if (auth) headers.Authorization = `Bearer ${await accessToken()}`;
   if (body && !(body instanceof FormData)) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
@@ -146,7 +147,10 @@ const paginate = <T>(all: T[], cursor?: string) => {
 const fail = (status: number, code: string): never => {
   throw new ApiError(status, code, code);
 };
-const me = () => (token(), getSessionSnapshot()!.email);
+const me = () => {
+  const s = getSessionSnapshot();
+  return s ? s.email : fail(401, "UNAUTHORIZED");
+};
 const pub = ({ presetId, sellerId, title, description, priceKrw, createdAt, updatedAt }: Preset): Preset => ({
   presetId,
   sellerId,
