@@ -259,8 +259,8 @@ export function HeroScene() {
               나만의 <span className="underline decoration-ok decoration-[0.08em] underline-offset-[0.12em]">AI Kit</span>을 연결하세요.
             </h1>
             <p className="max-w-[760px] text-lg leading-relaxed text-white/75 md:text-xl">
-              질문 몇 개에 답하면 내 목적에 맞는 도구와 작업 방식을 골라요.
-              <br className="hidden md:block" /> 문장 하나만 붙여 넣으면 연결 끝. 업데이트도 자동이에요.
+              무엇을 만들고 싶은지만 알려 주세요. 필요한 도구는 Moadm이 모아 드려요.
+              <br className="hidden md:block" /> 이제 문장 하나만 붙여 넣으면 연결 끝.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <ButtonLink href="/start" className="!bg-white !text-accent-deep hover:!bg-accent-tint">
