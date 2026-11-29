@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/landing-ui";
 import { useRequireLogin } from "@/components/require-login";
 import { ApiError, api, errorMessage } from "@/lib/api";
-import { parsePrice, validatePresetForm, type PresetErrors } from "@/lib/preset-form";
+import { PRICE_HINT, parsePrice, validatePresetForm, type PresetErrors } from "@/lib/preset-form";
 import { SourceFields, TextArea, TextField, appendSource, emptySource } from "../fields";
 
 // API-03: multipart upload of a new preset.
@@ -64,7 +64,7 @@ export function NewPresetForm() {
         inputMode="numeric"
         value={price}
         error={errors.price}
-        hint="0원이면 무료로 받을 수 있어요."
+        hint={`${PRICE_HINT} (0원이면 무료로 받을 수 있어요.)`}
         onChange={(e) => setPrice(e.target.value)}
       />
       <SourceFields value={source} onChange={setSource} errors={errors} />

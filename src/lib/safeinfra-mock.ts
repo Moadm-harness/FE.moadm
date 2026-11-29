@@ -7,7 +7,7 @@ import type { Transport } from "./safeinfra";
 
 type Cred = {
   id: string;
-  provider: "aws";
+  provider: "aws" | "gcp";
   alias: string;
   access_key_id_masked: string;
   account_id: string;
@@ -51,8 +51,33 @@ export const mockTransport: Transport = async (method, path, body, bearer) => {
     case "GET /cloud-credentials":
       return { items: mine };
     case "POST /cloud-credentials": {
-      if (b.provider !== "aws") return fail(400, "UNSUPPORTED_PROVIDER");
+      if (b.provider !== "aws" && b.provider !== "gcp") return fail(400, "UNSUPPORTED_PROVIDER");
       const alias = String(b.alias ?? "");
+      if (b.provider === "gcp") {
+        if (!ALIAS.test(alias) || typeof b.service_account_json !== "string") return fail(400, "INVALID_ARGUMENT");
+        if (new TextEncoder().encode(b.service_account_json).length > 64 * 1024) return fail(400, "INVALID_ARGUMENT");
+        let key: { project_id?: unknown; private_key_id?: unknown };
+        try {
+          key = JSON.parse(b.service_account_json);
+        } catch {
+          return fail(400, "INVALID_ARGUMENT");
+        }
+        if (!key || typeof key !== "object" || typeof key.project_id !== "string" || typeof key.private_key_id !== "string")
+          return fail(400, "CREDENTIAL_INVALID");
+        if (mine.some((c) => c.alias === alias)) return fail(409, "ALIAS_CONFLICT");
+        // Like AWS, the key itself is dropped: only the project id and the key id's last 4 chars are kept.
+        const cred: Cred = {
+          id: `cc_${rand(10)}`,
+          provider: "gcp",
+          alias,
+          access_key_id_masked: key.private_key_id.slice(-4),
+          account_id: key.project_id,
+          created_at: new Date().toISOString(),
+        };
+        s.creds[me] = [cred, ...mine];
+        save(s);
+        return cred;
+      }
       const keyId = String(b.access_key_id ?? "");
       if (!ALIAS.test(alias) || !keyId || !b.secret_access_key) return fail(400, "INVALID_ARGUMENT");
       if (!ACCESS_KEY.test(keyId)) return fail(400, "CREDENTIAL_INVALID");

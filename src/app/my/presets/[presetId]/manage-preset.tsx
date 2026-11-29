@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/landing-ui";
 import { useRequireLogin } from "@/components/require-login";
 import { ApiError, api, errorMessage, type MyPreset } from "@/lib/api";
-import { buildPresetPatch, validateSource, type PresetErrors } from "@/lib/preset-form";
+import { PRICE_HINT, buildPresetPatch, validateSource, type PresetErrors } from "@/lib/preset-form";
 import { SourceFields, TextArea, TextField, VERSION_LABEL, appendSource, emptySource } from "../fields";
 
 /** The issue has no "get my preset" API, so find it in API-07 pages. */
@@ -103,7 +103,7 @@ function EditForm({ preset, onSaved }: { preset: MyPreset; onSaved: (p: MyPreset
       <h2 className="text-xl font-bold">기본 정보</h2>
       <TextField id="title" label="제목" value={title} maxLength={100} error={errors.title} onChange={(e) => setTitle(e.target.value)} />
       <TextArea id="description" label="설명" value={description} maxLength={5000} error={errors.description} onChange={(e) => setDescription(e.target.value)} />
-      <TextField id="price" label="가격 (원)" inputMode="numeric" value={price} error={errors.price} onChange={(e) => setPrice(e.target.value)} />
+      <TextField id="price" label="가격 (원)" inputMode="numeric" value={price} error={errors.price} hint={PRICE_HINT} onChange={(e) => setPrice(e.target.value)} />
       <label className="flex cursor-pointer items-center gap-3 text-[15px] font-medium">
         <input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} className="size-[18px] accent-[var(--color-accent)]" />
         목록에 공개하기

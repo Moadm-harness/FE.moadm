@@ -44,6 +44,6 @@ test("AC-04 waitUntilPaid polls until the server says paid, and gives up after `
 });
 
 test("EC-06 every issue #4 error code a screen can get has Korean text", () => {
-  for (const code of ["PRESET_NOT_FOUND", "VERSION_PENDING", "OWN_PRESET", "ALREADY_PURCHASED", "PRESET_CHANGED", "PAYMENT_ERROR", "INVALID_PRESET_FILE", "INVALID_REPOSITORY", "UPSTREAM_ERROR", "FORBIDDEN"])
+  for (const code of ["PRESET_NOT_FOUND", "VERSION_PENDING", "OWN_PRESET", "ALREADY_PURCHASED", "PRESET_CHANGED", "PAYMENT_ERROR", "PAYMENT_DISABLED", "INVALID_PRESET_FILE", "INVALID_REPOSITORY", "UPSTREAM_ERROR", "FORBIDDEN"])
     assert.ok(PRESET_MESSAGES[code], code);
 });
