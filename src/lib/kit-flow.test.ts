@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkoutAction, flowHref, loginHref, once, toggleOption } from "./kit-flow.ts";
+import { checkoutAction, checkoutHref, flowHref, loginHref, once, retryWhile, toggleOption } from "./kit-flow.ts";
 import { parseAnswers, type Survey } from "./survey.ts";
 
 // Small survey in the API-03 shape: `screen` is asked only for website/game, `extras` is multi-choice.
@@ -100,4 +100,57 @@ test("EC-05: a failed call can be retried with the same key", async () => {
   let calls = 0;
   await assert.rejects(once("k-fail", async () => (calls++, Promise.reject(new Error("x")))));
   assert.equal(await once("k-fail", async () => ++calls), 2);
+});
+
+const noWait = async () => {};
+const always = () => true;
+
+test("EC-14: retryWhile returns at once when the first run works", async () => {
+  let calls = 0;
+  assert.equal(await retryWhile(async () => ++calls, always, { tries: 3, delayMs: 1, sleep: noWait }), 1);
+});
+
+test("EC-14: retryWhile runs again while the error is retryable (webhook not here yet)", async () => {
+  let calls = 0;
+  const r = await retryWhile(async () => (++calls < 3 ? Promise.reject(new Error("403")) : "saved"), always, { tries: 5, delayMs: 1, sleep: noWait });
+  assert.deepEqual([r, calls], ["saved", 3]);
+});
+
+test("EC-14: retryWhile throws the last error after `tries` runs", async () => {
+  let calls = 0;
+  await assert.rejects(retryWhile(async () => Promise.reject(new Error(`e${++calls}`)), always, { tries: 3, delayMs: 1, sleep: noWait }), /e3/);
+  assert.equal(calls, 3);
+});
+
+test("EC-14: retryWhile does not retry other errors", async () => {
+  let calls = 0;
+  await assert.rejects(retryWhile(async () => (calls++, Promise.reject(new Error("500"))), () => false, { tries: 5, delayMs: 1, sleep: noWait }), /500/);
+  assert.equal(calls, 1);
+});
+
+test("EC-14: retryWhile stops waiting once cancelled", async () => {
+  let calls = 0;
+  let stop = false;
+  await assert.rejects(
+    retryWhile(async () => (calls++, Promise.reject(new Error("403"))), always, { tries: 5, delayMs: 1, cancelled: () => stop, sleep: async () => void (stop = true) }),
+    /cancelled/,
+  );
+  assert.equal(calls, 1);
+});
+
+test("AC-14: checkoutHref for a saved kit keeps kit, plan and yearly", () => {
+  assert.equal(checkoutHref("/checkout/complete", { kitId: "k1" }, "pro", false), "/checkout/complete?plan=pro&kit=k1");
+  assert.equal(checkoutHref("/checkout", { kitId: "k1" }, "starter", true), "/checkout?plan=starter&kit=k1&billing=yearly");
+});
+
+test("AC-14: checkoutHref for unsaved answers carries the answers (the kit is saved after payment)", () => {
+  const href = checkoutHref("/checkout/complete", { answers: { tool: ["claude"], extras: ["a", "b"] } }, "pro", true);
+  const q = new URL(href, "http://x").searchParams;
+  assert.equal(new URL(href, "http://x").pathname, "/checkout/complete");
+  assert.deepEqual([q.get("tool"), q.getAll("extras"), q.get("plan"), q.get("billing"), q.get("kit")], ["claude", ["a", "b"], "pro", "yearly", null]);
+});
+
+test("AC-14: checkoutHref for re-answered answers keeps the kit to update", () => {
+  const q = new URL(checkoutHref("/checkout", { answers: { tool: ["codex"] }, kitId: "k9" }, "pro", false), "http://x").searchParams;
+  assert.deepEqual([q.get("tool"), q.get("kit")], ["codex", "k9"]);
 });

@@ -37,8 +37,45 @@ export function toggleOption(q: SurveyQuestion, current: string[] | undefined, i
   return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
 }
 
+/**
+ * What a checkout is for. An existing kit, or answers that are not saved yet: since issue #14 a kit can be
+ * saved only with a valid subscription, so a first-time buyer pays first and /checkout/complete saves the kit.
+ */
+export type CheckoutTarget = { kitId: string } | { answers: Answers; kitId?: string };
+
+/** /checkout or /checkout/complete URL for `target`; it keeps the plan and the chosen interval. */
+export function checkoutHref(path: "/checkout" | "/checkout/complete", t: CheckoutTarget, plan: PlanId, yearly: boolean) {
+  const p = new URLSearchParams("answers" in t ? flowQuery(t.answers, plan) : { plan });
+  if (t.kitId) p.set("kit", t.kitId);
+  if (yearly) p.set("billing", "yearly");
+  return `${path}?${p}`;
+}
+
 export function loginHref(pathAndQuery: string) {
   return `/login?next=${encodeURIComponent(pathAndQuery)}`;
+}
+
+/**
+ * Runs `fn` again while `shouldRetry(error)` holds, up to `tries` runs in total, `delayMs` apart.
+ * Used right after payment: the subscription exists only once Paddle's webhook reaches the server,
+ * so the first kit save can still be 403 SUBSCRIPTION_REQUIRED (issue #14). Other errors, and the
+ * last run's error, are thrown as they are. `cancelled` stops the wait (e.g. the page was left).
+ */
+export async function retryWhile<T>(
+  fn: () => Promise<T>,
+  shouldRetry: (e: unknown) => boolean,
+  o: { tries: number; delayMs: number; cancelled?: () => boolean; sleep?: (ms: number) => Promise<void> },
+): Promise<T> {
+  const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let n = 1; ; n++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (n >= o.tries || !shouldRetry(e) || o.cancelled?.()) throw e;
+    }
+    await sleep(o.delayMs);
+    if (o.cancelled?.()) throw new Error("cancelled");
+  }
 }
 
 // StrictMode runs effects twice; a create/update must still reach the API once per key.

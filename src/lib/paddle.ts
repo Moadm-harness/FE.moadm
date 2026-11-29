@@ -63,10 +63,10 @@ function load(): Promise<PaddleJs> {
 }
 
 /**
- * Opens the overlay checkout. customData.user_id is required: the server uses it to match the
- * Paddle subscription to the account (issue #2, "FE가 해야 하는 것" 1).
+ * Opens the overlay checkout. customData.account_id is required: without it the server can't tell
+ * who owns the Paddle subscription (issue #14, "FE가 해야 하는 것" 1).
  */
-export async function openCheckout(o: { priceId: string; userId: string; email: string; onCompleted(): void; onClosed?(): void }) {
+export async function openCheckout(o: { priceId: string; accountId: string; email: string; onCompleted(): void; onClosed?(): void }) {
   const p = await load();
   onEvent = (e) => {
     if (e.name === "checkout.completed") o.onCompleted();
@@ -75,7 +75,7 @@ export async function openCheckout(o: { priceId: string; userId: string; email: 
   p.Checkout.open({
     items: [{ priceId: o.priceId, quantity: 1 }],
     customer: { email: o.email },
-    customData: { user_id: o.userId },
+    customData: { account_id: o.accountId },
     settings: { locale: "ko", displayMode: "overlay" },
   });
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allowedActions, dateLabel, hasAccess, planName, priceId, scheduledLabel, type Plan, type Subscription } from "./billing.ts";
+import { allowedActions, dateLabel, hasAccess, needsPayment, planName, priceId, scheduledLabel, type Plan, type Subscription } from "./billing.ts";
 
 const sub = (o: Partial<Subscription> = {}): Subscription => ({
   status: "active",
@@ -60,4 +60,11 @@ test("plan names come from the server, then the local price table, then the raw 
   assert.equal(planName("pro", plans), "Pro (server)");
   assert.equal(planName("starter"), "Starter");
   assert.equal(planName("team"), "team");
+});
+
+test("AC-14 pay first when there is no valid subscription (none, paused, canceled)", () => {
+  assert.equal(needsPayment(null), true);
+  assert.equal(needsPayment(sub({ status: "paused" })), true);
+  assert.equal(needsPayment(sub({ status: "canceled" })), true);
+  for (const status of ["active", "trialing", "past_due"] as const) assert.equal(needsPayment(sub({ status })), false);
 });

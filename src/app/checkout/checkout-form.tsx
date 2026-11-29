@@ -6,6 +6,7 @@ import { useSession } from "@/components/account-links";
 import { Button } from "@/components/ui";
 import { ApiError, api, errorMessage, usingMock } from "@/lib/api";
 import { priceId } from "@/lib/billing";
+import { checkoutHref, loginHref, type CheckoutTarget } from "@/lib/kit-flow";
 import { openCheckout, paddleConfigured } from "@/lib/paddle";
 import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
 
@@ -16,14 +17,14 @@ export function CheckoutForm({
   kitTitle,
   initialPlan,
   initialYearly = false,
-  kitId,
+  target,
   children,
 }: {
   kitTitle: string;
   initialPlan?: PlanId;
   initialYearly?: boolean;
-  /** The saved kit (POST /v1/kits), carried to the complete page. */
-  kitId: string;
+  /** The saved kit, or the unsaved answers (saved on the complete page once the subscription exists). */
+  target: CheckoutTarget;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -40,22 +41,15 @@ export function CheckoutForm({
   const price = priceFor(plan, yearly);
   const unit = yearly ? "매년" : "매월";
 
-  function completeUrl() {
-    const q = new URLSearchParams({ kit: kitId });
-    q.set("plan", plan);
-    if (yearly) q.set("billing", "yearly");
-    return `/checkout/complete?${q}`;
-  }
+  const completeUrl = () => checkoutHref("/checkout/complete", target, plan, yearly);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!agreed || paying) return;
-    // The subscription is tied to the account (customData.user_id), so log in first and come back here.
+    // The subscription is tied to the account (customData.account_id), so log in first and come back here.
+    // The URL keeps the plan, the chosen interval and the answers across the login round trip.
     if (!session) {
-      const back = new URLSearchParams({ kit: kitId });
-      back.set("plan", plan);
-      if (yearly) back.set("billing", "yearly"); // keep the chosen interval across the login round trip
-      router.push(`/login?next=${encodeURIComponent(`/checkout?${back}`)}`);
+      router.push(loginHref(checkoutHref("/checkout", target, plan, yearly)));
       return;
     }
     setPaying(true);
@@ -68,7 +62,7 @@ export function CheckoutForm({
         if (!id) throw new Error("no price");
         await openCheckout({
           priceId: id,
-          userId: session.userId,
+          accountId: session.userId,
           email: session.email,
           // The subscription itself appears once Paddle's webhook reaches the server; the complete page re-checks it.
           onCompleted: () => router.push(completeUrl()),

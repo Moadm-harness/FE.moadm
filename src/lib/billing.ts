@@ -26,6 +26,9 @@ export const intervalLabel = (i: Interval) => (i === "year" ? "연간" : "월간
 /** Statuses that keep the products usable (issue #2: active, trialing, past_due). */
 export const hasAccess = (s: SubscriptionStatus) => s === "active" || s === "trialing" || s === "past_due";
 
+/** No valid subscription (none, paused, canceled): saving a kit would be 403 SUBSCRIPTION_REQUIRED, so pay first (issue #14). */
+export const needsPayment = (sub: Subscription | null) => !sub || !hasAccess(sub.status);
+
 export function planName(code: string, plans: Plan[] = []) {
   return plans.find((p) => p.code === code)?.name ?? (Object.hasOwn(PLANS, code) ? PLANS[code as PlanId].name : code);
 }

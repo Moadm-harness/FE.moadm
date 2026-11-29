@@ -20,14 +20,17 @@ function trialEndLabel() {
 export default async function CompletePage({ searchParams }: PageProps<"/checkout/complete">) {
   const sp = await searchParams;
   // Paddle's checkout.completed event brings users here; SubscriptionStatus confirms the subscription with the server.
-  const kitId = typeof sp.kit === "string" ? sp.kit : "";
-  if (!kitId) redirect("/start");
+  // The URL holds either the saved kit (?kit=) or the answers of a kit that is saved only now, after payment
+  // (issue #14). Answers are keyed by question id, so only the client can tell if they are complete.
+  const hasKit = typeof sp.kit === "string" && sp.kit !== "";
+  const hasAnswers = Object.keys(sp).some((k) => !["kit", "plan", "billing", "step"].includes(k));
+  if (!hasKit && !hasAnswers) redirect("/start");
   await connection(); // the trial end date depends on "now", so render per request
 
   return (
     <div className="flex flex-1 flex-col">
       <TopBar step={1} total={1} label="결제 완료" />
-      <CompleteKit kitId={kitId} plan={parsePlan(sp.plan) ?? "pro"} yearly={sp.billing === "yearly"} trialEnd={trialEndLabel()} />
+      <CompleteKit sp={sp} plan={parsePlan(sp.plan) ?? "pro"} yearly={sp.billing === "yearly"} trialEnd={trialEndLabel()} />
     </div>
   );
 }
