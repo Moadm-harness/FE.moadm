@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { safeNext } from "./auth.ts";
 import {
+  MAX_SERVICE_ACCOUNT_BYTES,
   SAFE_INFRA_MESSAGES,
+  SERVICE_ACCOUNT_TOO_LARGE,
   consentLoginHref,
   createTokenManager,
   once,
   validateAlias,
   validateEmail,
+  validateServiceAccountJson,
   type StoredTokens,
   type Tokens,
 } from "./safeinfra-core.ts";
@@ -109,6 +112,17 @@ test("EC-01 alias allows 1-32 chars of a-z, 0-9 and -", () => {
   assert.ok(validateAlias("한글"));
 });
 
+test("EC-06 GCP service account key must be a JSON object of at most 64KB", () => {
+  assert.equal(validateServiceAccountJson('{"type":"service_account","project_id":"p"}'), undefined);
+  assert.equal(validateServiceAccountJson('  {"a":1}\n'), undefined);
+  for (const bad of ["", "   ", "not json", "[1]", "null", '"text"', "123"]) assert.ok(validateServiceAccountJson(bad), bad);
+  // 64KB is counted in UTF-8 bytes, not characters.
+  const pad = (n: number, ch: string) => JSON.stringify({ k: ch.repeat(n) });
+  assert.equal(validateServiceAccountJson(pad(MAX_SERVICE_ACCOUNT_BYTES - 8, "a")), undefined);
+  assert.equal(validateServiceAccountJson(pad(MAX_SERVICE_ACCOUNT_BYTES - 7, "a")), SERVICE_ACCOUNT_TOO_LARGE);
+  assert.equal(validateServiceAccountJson(pad(30_000, "가")), SERVICE_ACCOUNT_TOO_LARGE);
+});
+
 test("AC-01 login link form checks the email", () => {
   assert.equal(validateEmail(" a@b.co "), undefined);
   assert.ok(validateEmail(""));
@@ -137,6 +151,11 @@ test("EC-05 every error code in the issue has a user message", () => {
     "NOT_FOUND",
   ])
     assert.ok(SAFE_INFRA_MESSAGES[code], code);
+});
+
+test("UPSTREAM_ERROR text is the same in both message tables (api.ts merges them)", async () => {
+  const { PRESET_MESSAGES } = await import("./purchase.ts");
+  assert.equal(SAFE_INFRA_MESSAGES.UPSTREAM_ERROR, PRESET_MESSAGES.UPSTREAM_ERROR);
 });
 
 test("AC-02 session keeps the refresh token and drops old sessions without one", () => {

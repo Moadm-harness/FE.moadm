@@ -7,16 +7,20 @@ import { ApiError } from "./api-error";
 import { mockTransport } from "./safeinfra-mock";
 import { getSessionSnapshot, signOut } from "./session";
 
+export type Provider = "aws" | "gcp";
+/** For gcp, account_id is the GCP project id and access_key_id_masked is the last 4 chars of the key id. */
 export type CloudCredential = {
   id: string;
-  provider: "aws";
+  provider: Provider;
   alias: string;
   access_key_id_masked: string;
   account_id: string;
   created_at: string;
 };
-/** secret_access_key is sent once and never comes back from the server. Never store it. */
-export type NewCredential = { provider: "aws"; alias: string; access_key_id: string; secret_access_key: string };
+/** secret_access_key and service_account_json are sent once and never come back. Never store them. */
+export type NewCredential =
+  | { provider: "aws"; alias: string; access_key_id: string; secret_access_key: string }
+  | { provider: "gcp"; alias: string; service_account_json: string };
 export type AuthorizeRequest = { request_id: string; client_name: string; redirect_host: string; scope: string };
 
 export type Transport = (method: string, path: string, body?: unknown, bearer?: string) => Promise<unknown>;
