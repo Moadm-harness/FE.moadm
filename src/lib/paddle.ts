@@ -1,18 +1,26 @@
 // Paddle.js overlay checkout (FE issue #2). Loaded from Paddle's CDN on first use, as Paddle requires
 // (Paddle.js must not be self-hosted), so there's no npm dependency.
 // Env: NEXT_PUBLIC_PADDLE_CLIENT_TOKEN (client-side token), NEXT_PUBLIC_PADDLE_ENV ("sandbox" | "production").
+// Two flows share one Paddle.js instance: subscriptions (issue #2, items + customData) and preset purchases
+// (issue #4, a transaction the server already created).
+import { usingMock } from "./api";
+import { mockConfirmPayment } from "./api-mock-presets";
 
 type PaddleEvent = { name?: string };
 type PaddleJs = {
   Environment: { set(env: "sandbox"): void };
   Initialize(o: { token: string; eventCallback?: (e: PaddleEvent) => void }): void;
   Checkout: {
-    open(o: {
-      items: { priceId: string; quantity: number }[];
-      customer?: { email: string };
-      customData: Record<string, string>;
-      settings?: { locale?: string; displayMode?: "overlay" };
-    }): void;
+    open(
+      o:
+        | {
+            items: { priceId: string; quantity: number }[];
+            customer?: { email: string };
+            customData: Record<string, string>;
+            settings?: { locale?: string; displayMode?: "overlay" };
+          }
+        | { transactionId: string; settings?: { locale?: string; displayMode?: "overlay" } },
+    ): void;
   };
 };
 declare global {
@@ -69,5 +77,39 @@ export async function openCheckout(o: { priceId: string; userId: string; email: 
     customer: { email: o.email },
     customData: { user_id: o.userId },
     settings: { locale: "ko", displayMode: "overlay" },
+  });
+}
+
+export class CheckoutUnavailable extends Error {}
+
+/**
+ * Opens checkout for the transaction from API-08 (issue #4).
+ * "completed" only means the buyer finished the window; the purchase is paid once API-09 says so (webhook).
+ */
+export async function openTransactionCheckout(transactionId: string): Promise<"completed" | "closed"> {
+  if (!TOKEN) {
+    // shortcut: with the in-browser mock there is no Paddle account, so act as if payment and webhook succeeded.
+    if (usingMock) {
+      mockConfirmPayment(transactionId);
+      return "completed";
+    }
+    throw new CheckoutUnavailable("NEXT_PUBLIC_PADDLE_CLIENT_TOKEN is not set");
+  }
+  const p = await load().catch(() => {
+    throw new CheckoutUnavailable("Paddle.js did not load");
+  });
+  return new Promise((resolve, reject) => {
+    // Resolve on completion right away (Paddle keeps its success screen open), so polling starts sooner.
+    onEvent = (e) => {
+      if (e.name === "checkout.completed" || e.name === "checkout.closed") {
+        onEvent = null;
+        resolve(e.name === "checkout.completed" ? "completed" : "closed");
+      } else if (e.name === "checkout.error") {
+        // Without this the caller waits forever if Paddle fails before showing its window.
+        onEvent = null;
+        reject(new CheckoutUnavailable("Paddle checkout error"));
+      }
+    };
+    p.Checkout.open({ transactionId, settings: { locale: "ko", displayMode: "overlay" } });
   });
 }

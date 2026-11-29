@@ -4,6 +4,7 @@
 // backend is deployed. It follows the issues' contracts (shapes, status codes, error codes) so the
 // screens don't change when the real API is switched on.
 import type { Api, ApiError as ApiErrorType, Kit, KitSummary } from "./api";
+import { mockPresetApi } from "./api-mock-presets";
 import type { Interval, Plan, Subscription } from "./billing";
 import { QUESTIONS, recommendKit } from "./quiz";
 import type { Answers, Survey } from "./survey";
@@ -309,5 +310,6 @@ export function mockApi(token: () => Promise<string>): Api {
       delete s.keys[me];
       save(s);
     },
+    ...mockPresetApi(owner, (status, code) => fail(status, code) as Promise<never>),
   };
 }

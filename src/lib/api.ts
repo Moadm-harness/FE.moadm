@@ -7,6 +7,8 @@
 import { ApiError } from "./api-error";
 import { mockApi } from "./api-mock";
 import type { Interval, Plan, Subscription } from "./billing";
+import { filenameFromDisposition, type PresetPatch, type SourceType } from "./preset-form";
+import { PRESET_MESSAGES, type Purchase } from "./purchase";
 import { SAFE_INFRA_MESSAGES, createTokenManager } from "./safeinfra-core";
 import { getSessionSnapshot, signOut, updateTokens, type Tokens } from "./session";
 import type { Answers, Survey } from "./survey";
@@ -33,6 +35,39 @@ export type Connection = { manifestUrl: string; accountKey: string; keyPrefix: s
 export type AccountKeyStatus = { exists: boolean; keyPrefix?: string; createdAt?: string };
 export type NewAccountKey = { accountKey: string; keyPrefix: string; createdAt: string };
 export type VerifyResult = Tokens & { user: { id: string; email: string } };
+
+// Preset marketplace (FE issue #4).
+export type MarketPreset = {
+  presetId: string;
+  sellerId: string;
+  title: string;
+  description: string;
+  priceKrw: number;
+  createdAt: string;
+  updatedAt: string;
+};
+export type VersionStatus = "pending" | "approved" | "rejected";
+export type MyPreset = MarketPreset & {
+  listed: boolean;
+  approvedVersionId: string | null;
+  latestVersion: { versionId: string; status: VersionStatus; rejectReason: string | null; sourceType: SourceType; createdAt: string };
+};
+export type PresetVersion = {
+  versionId: string;
+  presetId: string;
+  sourceType: SourceType;
+  repoUrl: string | null;
+  repoRef: string | null;
+  fileSize: number;
+  sha256: string;
+  status: VersionStatus;
+  rejectReason: string | null;
+  createdAt: string;
+};
+export type { Purchase };
+export type Download = { blob: Blob; filename: string };
+/** Cursor pages: pass nextCursor back as `cursor` until it is null. */
+export type PageQuery = { cursor?: string; limit?: number };
 
 export type Api = {
   /** API-02. The mock has no mail server, so it returns the link it would have mailed. */
@@ -61,6 +96,18 @@ export type Api = {
   accountKey(): Promise<AccountKeyStatus>;
   reissueAccountKey(): Promise<NewAccountKey>;
   deleteAccountKey(): Promise<void>;
+  listPresets(q?: PageQuery): Promise<{ presets: MarketPreset[]; nextCursor: string | null }>;
+  getPreset(presetId: string): Promise<MarketPreset>;
+  /** multipart: title, description, priceKrw, sourceType, file | repoUrl (+repoRef) */
+  createPreset(form: FormData): Promise<MyPreset>;
+  updatePreset(presetId: string, patch: PresetPatch): Promise<MyPreset>;
+  deletePreset(presetId: string): Promise<void>;
+  /** multipart: sourceType, file | repoUrl (+repoRef) */
+  addPresetVersion(presetId: string, form: FormData): Promise<MyPreset>;
+  myPresets(q?: PageQuery): Promise<{ presets: MyPreset[]; nextCursor: string | null }>;
+  purchasePreset(presetId: string): Promise<Purchase>;
+  myPurchases(q?: PageQuery): Promise<{ purchases: Purchase[]; nextCursor: string | null }>;
+  downloadPreset(presetId: string): Promise<Download>;
 };
 
 export { ApiError };
@@ -90,13 +137,22 @@ export const accessToken = tokens.accessToken;
 export const refreshNow = tokens.refreshNow;
 const bearer = accessToken;
 
-async function call<T>(method: string, path: string, body?: unknown, auth = true, retried = false): Promise<T> {
+/**
+ * Sends the request and throws ApiError for non-2xx.
+ * FormData bodies (preset uploads, issue #4) go as multipart: the browser sets the boundary.
+ */
+async function send(method: string, path: string, body?: unknown, auth = true, retried = false): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const form = body instanceof FormData;
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
   if (auth) headers.Authorization = `Bearer ${await bearer()}`;
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
+    });
   } catch {
     throw new ApiError(0, "NETWORK", "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
@@ -107,21 +163,34 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
     } catch {
       throw unauthorized();
     }
-    return call(method, path, body, auth, true);
+    return send(method, path, body, auth, true);
   }
-  if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
     if (res.status === 401 && auth) signOut("expired");
-    // Issue #2 wraps errors in {error:{...}}; issue #1 does not.
+    // Issue #2 wraps errors in {error:{...}}; issues #1 and #4 do not. 413 can come from a proxy with no JSON body.
     const err = data?.error ?? data ?? {};
-    throw new ApiError(res.status, err.code ?? "INTERNAL", err.message ?? "", err.details ?? []);
+    const fallback = res.status === 413 ? "PAYLOAD_TOO_LARGE" : "INTERNAL";
+    throw new ApiError(res.status, err.code ?? fallback, err.message ?? "", err.details ?? []);
   }
-  return data as T;
+  return res;
+}
+
+async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  const res = await send(method, path, body, auth);
+  if (res.status === 204) return undefined as T;
+  return (await res.json().catch(() => ({}))) as T;
 }
 
 const v1 = (p: string) => `/v1${p}`;
 const apiV1 = (p: string) => `/api/v1${p}`;
+const page = (q: PageQuery = {}) => {
+  const p = new URLSearchParams();
+  if (q.cursor) p.set("cursor", q.cursor);
+  if (q.limit) p.set("limit", String(q.limit));
+  return p.size ? `?${p}` : "";
+};
+const pid = (id: string) => encodeURIComponent(id);
 
 const httpApi: Api = {
   requestMagicLink: (email) => call("POST", apiV1("/auth/magic-link"), { email }, false),
@@ -146,6 +215,20 @@ const httpApi: Api = {
   accountKey: () => call("GET", v1("/account/key")),
   reissueAccountKey: () => call("POST", v1("/account/key")),
   deleteAccountKey: () => call("DELETE", v1("/account/key")),
+
+  listPresets: (q) => call("GET", v1(`/presets${page(q)}`), undefined, false),
+  getPreset: (id) => call("GET", v1(`/presets/${pid(id)}`), undefined, false),
+  createPreset: (form) => call("POST", v1("/presets"), form),
+  updatePreset: (id, patch) => call("PATCH", v1(`/presets/${pid(id)}`), patch),
+  deletePreset: (id) => call("DELETE", v1(`/presets/${pid(id)}`)),
+  addPresetVersion: (id, form) => call("POST", v1(`/presets/${pid(id)}/versions`), form),
+  myPresets: (q) => call("GET", v1(`/account/presets${page(q)}`)),
+  purchasePreset: (id) => call("POST", v1(`/presets/${pid(id)}/purchases`)),
+  myPurchases: (q) => call("GET", v1(`/account/purchases${page(q)}`)),
+  async downloadPreset(id) {
+    const res = await send("GET", v1(`/presets/${pid(id)}/download`));
+    return { blob: await res.blob(), filename: filenameFromDisposition(res.headers.get("Content-Disposition"), `preset-${id}.zip`) };
+  },
 };
 
 export const usingMock = !BASE;
@@ -189,6 +272,7 @@ const MESSAGES: Record<string, string> = {
   KIT_LIMIT_EXCEEDED: "만들 수 있는 AI Kit 개수를 넘었어요. 안 쓰는 AI Kit을 삭제해 주세요.",
   KIT_NOT_FOUND: "AI Kit을 찾을 수 없어요.",
   PAYLOAD_TOO_LARGE: "보내는 내용이 너무 커요.",
+  ...PRESET_MESSAGES,
 };
 
 /** A sentence to show the user for any error from the API. */
