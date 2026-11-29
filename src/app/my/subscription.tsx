@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/account-links";
 import { ButtonLink } from "@/components/landing-ui";
-import { api, errorMessage } from "@/lib/api";
+import { ApiError, api, errorMessage } from "@/lib/api";
 import {
   allowedActions,
   dateLabel,
@@ -23,6 +23,8 @@ export function Subscription() {
   const userId = session?.userId;
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState("");
+  // 503 SUBSCRIPTION_DISABLED: the server has the subscription feature off (issue #14), so say it is coming.
+  const [disabled, setDisabled] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -31,7 +33,11 @@ export function Subscription() {
     let stop = false;
     Promise.all([api.subscription(), api.plans().catch(() => ({ plans: [] })), api.entitlements().catch(() => ({ products: [] }))])
       .then(([s, p, e]) => !stop && setData({ sub: s.subscription, plans: p.plans, products: e.products }))
-      .catch((e) => !stop && setLoadError(errorMessage(e)));
+      .catch((e) => {
+        if (stop) return;
+        if (e instanceof ApiError && e.code === "SUBSCRIPTION_DISABLED") setDisabled(true);
+        else setLoadError(errorMessage(e));
+      });
     return () => {
       stop = true;
     };
@@ -40,6 +46,18 @@ export function Subscription() {
   if (!session) return null;
 
   const panel = "flex flex-col gap-5 border border-line bg-white p-7 md:p-8";
+  if (disabled) {
+    return (
+      <section className={panel} aria-labelledby="sub-title">
+        <h2 id="sub-title" className="text-2xl font-bold tracking-[-0.02em]">
+          구독
+        </h2>
+        <p role="status" className="text-mute">
+          구독 기능을 준비 중이에요. 곧 만나요.
+        </p>
+      </section>
+    );
+  }
   if (loadError) {
     return (
       <section className={panel} aria-labelledby="sub-title">

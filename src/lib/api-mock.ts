@@ -51,6 +51,9 @@ const passwordHash = async (email: string, password: string) => {
 };
 const passwordBytes =(v: string) => new TextEncoder().encode(v).length;
 const live = (s: Subscription) => s.status === "active" || s.status === "trialing" || s.status === "past_due";
+// NEXT_PUBLIC_MOCK_SUBSCRIPTION=off acts like a server with the subscription feature off (issue #14):
+// the 6 subscription APIs answer 503 SUBSCRIPTION_DISABLED and kits need no subscription.
+const SUBSCRIPTION_OFF = process.env.NEXT_PUBLIC_MOCK_SUBSCRIPTION === "off";
 
 /** The draft questions in lib/quiz.ts, served in the API-03 shape. */
 export const MOCK_SURVEY: Survey = {
@@ -105,6 +108,7 @@ export function mockApi(token: () => Promise<string>): Api {
   }
 
   async function mySub() {
+    await subscriptionOn();
     const me = await owner();
     const s = load();
     const sub = s.subs[me];
@@ -144,6 +148,20 @@ export function mockApi(token: () => Promise<string>): Api {
       appliedRules: [],
       warnings: [],
     };
+  }
+
+  // Subscription APIs on a server with the feature off. Auth comes first (401 before 503), like the real server.
+  async function subscriptionOn(authed = true) {
+    if (authed) await owner();
+    if (SUBSCRIPTION_OFF) await fail(503, "SUBSCRIPTION_DISABLED");
+  }
+
+  // Kit save/update/connect need a valid subscription when the feature is on. Order: 401 -> 403 -> other errors.
+  async function requireSubscription() {
+    const me = await owner();
+    if (SUBSCRIPTION_OFF) return;
+    const sub = load().subs[me];
+    if (!sub || !live(sub)) await fail(403, "SUBSCRIPTION_REQUIRED");
   }
 
   async function findKit(id: string) {
@@ -204,9 +222,11 @@ export function mockApi(token: () => Promise<string>): Api {
       return { devLink };
     },
     async plans() {
+      await subscriptionOn(false);
       return { plans: MOCK_PLANS };
     },
     async subscription() {
+      await subscriptionOn();
       const me = await owner();
       return { subscription: load().subs[me] ?? null };
     },
@@ -225,6 +245,7 @@ export function mockApi(token: () => Promise<string>): Api {
       return { subscription: s.subs[me] };
     },
     async changeInterval(interval) {
+      await subscriptionOn();
       if (interval !== "month" && interval !== "year") return fail(400, "INVALID_INTERVAL");
       const { s, me, sub } = await mySub();
       if (sub.interval === interval) return fail(409, "SAME_INTERVAL");
@@ -234,6 +255,7 @@ export function mockApi(token: () => Promise<string>): Api {
       return { subscription: s.subs[me] };
     },
     async entitlements() {
+      await subscriptionOn();
       const me = await owner();
       const sub = load().subs[me];
       return { products: sub && live(sub) ? (MOCK_PLANS.find((p) => p.code === sub.planCode)?.products ?? []) : [] };
@@ -257,6 +279,7 @@ export function mockApi(token: () => Promise<string>): Api {
     },
     preview,
     async createKit(answers, name) {
+      await requireSubscription();
       const p = await preview(answers);
       const me = await owner();
       const s = load();
@@ -285,6 +308,7 @@ export function mockApi(token: () => Promise<string>): Api {
       return publicKit((await findKit(id)).kit);
     },
     async updateKit(id, patch) {
+      await requireSubscription();
       if (patch.name === undefined && patch.answers === undefined) return fail(400, "INVALID_REQUEST");
       if (patch.name !== undefined && (patch.name.length < 1 || patch.name.length > 50)) return fail(400, "INVALID_KIT_NAME");
       const p = patch.answers && (await preview(patch.answers));
@@ -304,6 +328,7 @@ export function mockApi(token: () => Promise<string>): Api {
       save(s);
     },
     async connection(id) {
+      await requireSubscription();
       const { s, me, kit } = await findKit(id);
       const key = issueKey(s, me);
       save(s);

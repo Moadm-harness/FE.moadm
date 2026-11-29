@@ -1,36 +1,97 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ConnectionPanel } from "@/components/connection-panel";
 import { useRequireLogin } from "@/components/require-login";
-import { ButtonLink, Check } from "@/components/ui";
-import { api, errorMessage, loadSurvey, type Kit } from "@/lib/api";
-import { flowHref } from "@/lib/kit-flow";
+import { Button, ButtonLink, Check } from "@/components/ui";
+import { ApiError, api, errorMessage, loadSurvey, type Kit } from "@/lib/api";
+import { checkoutAction, checkoutHref, flowHref, once, retryWhile } from "@/lib/kit-flow";
 import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
-import { toolLabel } from "@/lib/survey";
+import { toolLabel, type SearchParams } from "@/lib/survey";
 import { SubscriptionStatus } from "./subscription-status";
 
-// The saved kit (GET /v1/kits/{id}) and its connection (API-10, on click).
-export function CompleteKit({ kitId, plan, yearly, trialEnd }: { kitId: string; plan: PlanId; yearly: boolean; trialEnd: string }) {
+// The kit is saved only with a valid subscription, which appears once Paddle's webhook reaches the server.
+// So right after payment the first save can still be 403: ask again every 2s, like SubscriptionStatus does.
+const SAVE_TRIES = 10;
+const SAVE_EVERY_MS = 2000;
+
+// The saved kit and its connection (API-10, on click). With answers in the URL (a first purchase) the kit
+// is saved here first, once the subscription is there; with ?kit= it is only loaded (GET /v1/kits/{id}).
+export function CompleteKit({ sp, plan, yearly, trialEnd }: { sp: SearchParams; plan: PlanId; yearly: boolean; trialEnd: string }) {
   const session = useRequireLogin();
+  const router = useRouter();
   const [data, setData] = useState<{ kit: Kit; tool?: string } | null>(null);
   const [error, setError] = useState("");
+  // Paid, but the subscription didn't show up in time: the answers are still in the URL, so saving can be retried.
+  const [late, setLate] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Save key = this visit + URL + attempt: StrictMode's second effect run reuses the in-flight save.
+  const [visit] = useState(() => Math.random().toString(36).slice(2));
+  const spKey = JSON.stringify(sp);
+
   useEffect(() => {
     if (!session) return;
     let live = true;
-    Promise.all([api.getKit(kitId), loadSurvey()]).then(
-      ([kit, s]) => {
-        const id = kit.tool === "other" ? undefined : kit.tool;
-        if (live) setData({ kit, tool: id && toolLabel(s, { [s.toolQuestionId]: [id] }) });
-      },
-      (e) => live && setError(errorMessage(e)),
-    );
+    (async () => {
+      const s = await loadSurvey();
+      const act = checkoutAction(s, sp);
+      if (!live) return;
+      if (act.type === "resume") return router.replace(flowHref("/start", act.answers, { plan, step: act.step }));
+      if (act.type === "get" && data?.kit.kitId === act.kitId) return;
+      setSaving(act.type !== "get");
+      const key = `${visit}:${spKey}:${attempt}`;
+      const kit =
+        act.type === "get"
+          ? await api.getKit(act.kitId)
+          : await retryWhile(
+              () =>
+                act.type === "create"
+                  ? once(`create:${key}`, () => api.createKit(act.answers))
+                  : once(`update:${key}`, () => api.updateKit(act.kitId, { answers: act.answers })),
+              (e) => e instanceof ApiError && e.code === "SUBSCRIPTION_REQUIRED",
+              { tries: SAVE_TRIES, delayMs: SAVE_EVERY_MS, cancelled: () => !live },
+            );
+      if (!live) return;
+      const id = kit.tool === "other" ? undefined : kit.tool;
+      setData({ kit, tool: id && toolLabel(s, { [s.toolQuestionId]: [id] }) });
+      // From here a refresh only loads the saved kit instead of saving it again.
+      if (act.type !== "get") router.replace(checkoutHref("/checkout/complete", { kitId: kit.kitId }, plan, yearly));
+    })().catch((e) => {
+      if (!live) return;
+      if (e instanceof ApiError && e.code === "SUBSCRIPTION_REQUIRED") setLate(true);
+      else setError(errorMessage(e));
+    });
     return () => {
       live = false;
     };
-  }, [session, kitId]);
+    // spKey stands for sp; data is read as a cache, not a trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, spKey, attempt]);
 
+  if (late)
+    return (
+      <div className="mx-auto flex max-w-[760px] flex-col items-start gap-4 px-6 py-20">
+        <p role="alert" className="text-[17px]">
+          구독이 아직 확인되지 않았어요. 방금 결제했다면 반영에 시간이 걸리고 있는 거예요. 잠시 후 다시 저장해 주세요.
+        </p>
+        <Button type="button" onClick={() => {
+            setLate(false);
+            setAttempt((n) => n + 1);
+          }}>
+          다시 저장
+        </Button>
+        {/* Not paid yet (e.g. a bookmarked URL): the same answers lead back to the payment step. */}
+        <Link href={`/checkout?${backQuery(sp)}`} className="text-[15px] font-semibold underline underline-offset-4">
+          아직 결제 전이라면 결제하러 가기
+        </Link>
+        <Link href="/my" className="text-[15px] font-semibold underline underline-offset-4">
+          내 AI Kit으로
+        </Link>
+      </div>
+    );
   if (error)
     return (
       <div className="mx-auto flex max-w-[760px] flex-col items-start gap-4 px-6 py-20">
@@ -42,7 +103,12 @@ export function CompleteKit({ kitId, plan, yearly, trialEnd }: { kitId: string; 
         </Link>
       </div>
     );
-  if (!data) return <p className="mx-auto max-w-[760px] px-6 py-20 text-steel">불러오는 중…</p>;
+  if (!data)
+    return (
+      <p role="status" className="mx-auto max-w-[760px] px-6 py-20 text-steel">
+        {saving ? "결제를 확인하고 AI Kit을 저장하는 중…" : "불러오는 중…"}
+      </p>
+    );
 
   const { kit, tool } = data;
   const price = priceFor(plan, yearly);
@@ -129,4 +195,11 @@ export function CompleteKit({ kitId, plan, yearly, trialEnd }: { kitId: string; 
       </div>
     </main>
   );
+}
+
+// The URL's own query (answers, plan, billing, kit), to reopen /checkout with it.
+function backQuery(sp: SearchParams) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) for (const x of Array.isArray(v) ? v : v === undefined ? [] : [v]) q.append(k, x);
+  return q.toString();
 }
