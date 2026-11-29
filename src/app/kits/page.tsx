@@ -84,9 +84,6 @@ export default async function KitsPage({ searchParams }: PageProps<"/kits">) {
           </ul>
         )}
 
-        <p className="text-sm text-dim">
-          지금은 Moadm 팀이 만든 예시만 있어요. 직접 만든 AI Kit을 올리는 기능은 준비 중이에요.
-        </p>
       </section>
     </SiteShell>
   );
