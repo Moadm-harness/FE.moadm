@@ -1,8 +1,9 @@
 // Client for the Moadm backend.
 // - AI Kit endpoints: FE issue #1, prefix /v1.
 // - Auth: email + password, with a mailed verification link, prefix /v1 (POST /v1/auth/signup, login, verify-email).
-// - Paddle subscription: FE issue #2, prefix /api/v1 (errors are {error:{code,message}}). Not in the backend yet.
-// Both take the same Bearer access token. With NEXT_PUBLIC_API_URL unset (the backend isn't deployed yet)
+// - Paddle subscription: FE issue #14 (BE merged), prefix /v1, errors are {code,message}.
+//   With the feature off on the server, the 6 subscription APIs answer 503 SUBSCRIPTION_DISABLED.
+// All take the same Bearer access token. With NEXT_PUBLIC_API_URL unset (the backend isn't deployed yet)
 // every call goes to an in-browser mock that follows the same contract, so the screens work end to end.
 // CORS (issue #2): only Authorization and Content-Type headers are sent, and no cookies.
 import { ApiError } from "./api-error";
@@ -180,7 +181,6 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
 }
 
 const v1 = (p: string) => `/v1${p}`;
-const apiV1 = (p: string) => `/api/v1${p}`;
 const page = (q: PageQuery = {}) => {
   const p = new URLSearchParams();
   if (q.cursor) p.set("cursor", q.cursor);
@@ -207,12 +207,12 @@ const httpApi: Api = {
   resendVerification: async (email) => {
     await call("POST", v1("/auth/verify-email/resend"), { email }, false);
   },
-  plans: () => call("GET", apiV1("/plans"), undefined, false),
-  subscription: () => call("GET", apiV1("/subscription")),
-  scheduleCancel: () => call("POST", apiV1("/subscription/cancellation")),
-  undoCancel: () => call("DELETE", apiV1("/subscription/cancellation")),
-  changeInterval: (interval) => call("PATCH", apiV1("/subscription"), { interval }),
-  entitlements: () => call("GET", apiV1("/entitlements")),
+  plans: () => call("GET", v1("/plans"), undefined, false),
+  subscription: () => call("GET", v1("/subscription")),
+  scheduleCancel: () => call("POST", v1("/subscription/cancellation")),
+  undoCancel: () => call("DELETE", v1("/subscription/cancellation")),
+  changeInterval: (interval) => call("PATCH", v1("/subscription"), { interval }),
+  entitlements: () => call("GET", v1("/entitlements")),
 
   survey: () => call("GET", v1("/survey")),
   preview: (answers) => call("POST", v1("/kits/preview"), { answers }),
@@ -277,6 +277,9 @@ const MESSAGES: Record<string, string> = {
   SAME_INTERVAL: "이미 같은 결제 주기를 쓰고 있어요.",
   SUBSCRIPTION_NOT_CHANGEABLE: "지금은 구독을 바꿀 수 없어요. 예약된 변경이 있거나 구독이 끝났어요.",
   PAYMENT_PROVIDER_ERROR: "결제 서비스와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  SUBSCRIPTION_REQUIRED: "구독이 필요해요. 구독을 시작한 뒤 다시 시도해 주세요.",
+  SUBSCRIPTION_DISABLED: "구독 기능을 준비 중이에요.",
+  INTERNAL_ERROR: "서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
   INVALID_ANSWERS: "답변에 문제가 있어요. 질문에 다시 답해 주세요.",
   INVALID_KIT_NAME: "AI Kit 이름은 1~50자로 입력해 주세요.",
   KIT_LIMIT_EXCEEDED: "만들 수 있는 AI Kit 개수를 넘었어요. 안 쓰는 AI Kit을 삭제해 주세요.",
