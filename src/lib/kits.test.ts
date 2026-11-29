@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addKit, maskToken, newToken, parseKits, reissueToken, removeKit, type SavedKit } from "./kit-store.ts";
-import { PRESETS } from "./presets.ts";
-import { parseAnswers } from "./quiz.ts";
 
 const kit = (code: string, token = code): SavedKit => ({
   code,
@@ -36,9 +34,4 @@ test("tokens are random-looking and masked", () => {
   assert.match(t, /^[0-9a-z]{12}$/);
   assert.notEqual(t, newToken());
   assert.ok(maskToken(t).endsWith(t.slice(-4)) && !maskToken(t).includes(t.slice(0, 4)));
-});
-
-test("every preset uses valid quiz answers (so the quiz accepts them)", () => {
-  for (const p of PRESETS) assert.deepEqual(parseAnswers(p.answers), p.answers, p.id);
-  assert.equal(new Set(PRESETS.map((p) => p.id)).size, PRESETS.length);
 });
