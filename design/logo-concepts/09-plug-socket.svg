@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><title>Moadm · 플러그와 소켓</title>
+<rect x="4" y="28" width="40" height="44" rx="16" fill="#2e7d5b"/>
+<rect x="40" y="37" width="20" height="8" rx="4" fill="#1e3b2e"/>
+<rect x="40" y="55" width="20" height="8" rx="4" fill="#1e3b2e"/>
+<path fill-rule="evenodd" d="M76 20h8a12 12 0 0 1 12 12v36a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12V32a12 12 0 0 1 12-12zM70 37h10v8H70zM70 55h10v8H70z" fill="#d4f56b"/>
+</svg>

@@ -72,13 +72,13 @@ function KitCard({ kit, list }: { kit: SavedKit; list: SavedKit[] }) {
 
   function reissue() {
     const ok = window.confirm(
-      "연결 키를 다시 발급할까요?\n지금 연결된 AI 도구는 연결이 끊겨요. 새 연결 문장을 다시 붙여 넣어야 해요.",
+      "연결 키를 재발급할까요?\n지금 연결된 AI 도구는 연결이 해제돼요. 새 연결 문장을 다시 붙여 넣어 주세요.",
     );
     if (ok) writeKits(reissueToken(list, kit.code, newToken()));
   }
 
   function remove() {
-    const ok = window.confirm(`"${title}"을 목록에서 삭제할까요?\n이 브라우저에서만 지워지고, 되돌릴 수 없어요.`);
+    const ok = window.confirm(`${title}을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`);
     if (ok) writeKits(removeKit(list, kit.code));
   }
 
@@ -90,7 +90,7 @@ function KitCard({ kit, list }: { kit: SavedKit; list: SavedKit[] }) {
           <span className="bg-surface-2 px-2.5 py-1 text-sm font-semibold text-mute">연결 대기 중</span>
         </div>
         <p className="text-sm text-dim">
-          {created} 만듦 · {PLANS[kit.plan].name} {kit.yearly ? "연간" : "월간"} · AI Kit 번호 {kit.code}
+          {created} 생성 · {PLANS[kit.plan].name} {kit.yearly ? "연간" : "월간"} · AI Kit 번호 {kit.code}
         </p>
         <ul className="flex flex-wrap gap-2" aria-label="고른 답변">
           {chips.map((c) => (
@@ -102,7 +102,7 @@ function KitCard({ kit, list }: { kit: SavedKit; list: SavedKit[] }) {
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <p className="text-sm font-semibold">들어 있는 조각 {items.length}가지</p>
+        <p className="text-sm font-semibold">구성 {items.length}가지</p>
         <ul className="flex flex-wrap gap-2">
           {items.map((it) => (
             <li key={it.name} className="bg-surface-2 px-2.5 py-1 text-sm" title={it.desc}>
@@ -123,10 +123,10 @@ function KitCard({ kit, list }: { kit: SavedKit; list: SavedKit[] }) {
             연결 키 <span className="font-mono">{maskToken(kit.token)}</span>
           </p>
           <button type="button" onClick={reissue} className="text-sm font-semibold text-accent underline underline-offset-4">
-            키 다시 발급
+            키 재발급
           </button>
         </div>
-        <p className="text-sm text-dim">연결 상태와 받은 업데이트는 연결 서버가 열리면 여기에서 바로 보여요.</p>
+        <p className="text-sm text-dim">연결 상태와 업데이트 내역은 곧 여기에서 확인할 수 있어요.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
@@ -134,7 +134,7 @@ function KitCard({ kit, list }: { kit: SavedKit; list: SavedKit[] }) {
           href={`/start?${flowQuery(kit.answers, kit.plan, 0)}`}
           className="text-[15px] font-semibold text-ink underline underline-offset-4"
         >
-          답변 바꿔서 다시 만들기
+          다시 만들기
         </Link>
         <button type="button" onClick={remove} className="text-[15px] font-semibold text-[#e52222]">
           삭제

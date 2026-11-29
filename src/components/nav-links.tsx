@@ -14,9 +14,12 @@ const NAV = [
 
 // Plain hash links get interrupted by the Next router's own scroll handling,
 // so scroll explicitly. scroll-margin-top in globals.css keeps the section below the sticky header.
-function jump(e: MouseEvent<HTMLAnchorElement>, id: string) {
+export function jump(e: MouseEvent<HTMLAnchorElement>, id: string) {
+  // Off the landing page, let the browser go to /#id. (Next keeps visited pages mounted but hidden,
+  // so the landing section can still exist in the DOM here; checking the path avoids scrolling to it.)
+  if (window.location.pathname !== "/") return;
   const el = document.getElementById(id);
-  if (!el) return; // not on the landing page: let the browser go to /#id
+  if (!el) return;
   e.preventDefault();
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });

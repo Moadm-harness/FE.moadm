@@ -1,24 +1,23 @@
 import type { ReactNode } from "react";
-import { Eyebrow } from "@/components/site";
 
 const PARTS = [
-  ["도구", "AI가 할 수 있는 일을 늘려줘요.", "DB 연결, 배포, 디자인 파일 읽기 같은 일을 AI가 직접 할 수 있게 돼요."],
-  ["작업 방식", "AI에게 일하는 순서와 규칙을 알려줘요.", "계획부터 보여주고, 만든 것을 다시 검사해서 엉뚱한 결과를 덜 만들어요."],
-  ["AI Kit", "둘을 내 목적에 맞게 묶어 드려요.", "질문 몇 개로 고른 조합을 명령어 한 줄로 연결해요. 파일은 받지 않아도 되고 업데이트도 자동이에요."],
+  ["도구", "AI가 할 수 있는 일이 늘어나요", "DB 연결, 배포, 디자인 파일 읽기처럼 사람이 하던 일을 AI가 직접 해요."],
+  ["작업 방식", "AI가 정해진 순서대로 일해요", "계획을 먼저 보여주고, 만든 뒤에는 스스로 검사해요. 엉뚱한 결과가 줄어들어요."],
+  ["AI Kit", "둘을 내 목적에 맞게 묶었어요", "필요한 도구와 작업 방식만 골라 한 번에 연결해요. 업데이트도 자동이에요."],
 ];
 
 const WITHOUT = [
-  "어디서 본 듯한 보라색 그라데이션 화면",
+  "어디서 본 듯한 화면",
   "예약 버튼을 누르면 에러가 나요",
-  "모바일에서 레이아웃이 깨져요",
-  "내 컴퓨터에서만 열리고 공유할 링크가 없어요",
+  "모바일에서 화면이 깨져요",
+  "내 컴퓨터에서만 열려서 공유할 수 없어요",
 ];
 
 const WITH = [
-  ["가게 분위기에 맞춘 깔끔한 디자인", "화면 품질"],
+  ["가게 분위기에 맞는 디자인", "화면 품질"],
   ["만들기 전에 계획부터 보여줘요", "계획 먼저"],
-  ["만든 것을 다시 검사해서 에러를 잡아요", "스스로 리뷰"],
-  ["배포 링크까지 받아서 바로 공유해요", "서비스 연결"],
+  ["스스로 검사해서 에러를 고쳐요", "스스로 리뷰"],
+  ["링크를 받아 바로 공유할 수 있어요", "서비스 연결"],
 ];
 
 function BrowserFrame({ url, children }: { url: string; children: ReactNode }) {
@@ -108,80 +107,76 @@ function Column({ label, tone, children }: { label: string; tone: "bad" | "good"
   );
 }
 
-// Landing section "서비스 소개" (#service): what an AI Kit is, plus the before/after comparison.
-export function ServiceSections() {
+// Chapter "서비스 소개" (#service): what an AI Kit is, plus the before/after comparison.
+export function ServiceContent() {
   return (
     <>
-      <section id="service" className="flex flex-col gap-14 px-6 py-24 lg:px-[120px] lg:py-[120px]">
-        <div className="flex max-w-[760px] flex-col gap-5">
-          <Eyebrow>서비스 소개</Eyebrow>
-          <h2 className="text-3xl leading-tight font-bold tracking-[-0.02em] md:text-[44px]">
-            Moadm은 내 AI 도구에
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-5">
+          <h3 className="text-3xl leading-tight font-bold tracking-[-0.02em] md:text-[40px]">
+            쓰던 AI 도구 그대로,
             <br />
-            딱 맞는 AI Kit을 연결해 줘요
-          </h2>
-          <p className="text-lg leading-relaxed text-mute">
-            Claude, Codex, Gemini처럼 지금 쓰는 AI 도구는 그대로 두고, 코딩을 몰라도 필요한 도구와 작업 방식만 골라서 연결해 드려요. 같은 AI라도 무엇을 연결했느냐에 따라 결과물이 달라져요.
+            결과만 달라져요
+          </h3>
+          <p className="max-w-[640px] text-lg leading-relaxed text-mute">
+            Claude, Codex, Gemini 같은 AI 도구는 그대로 쓰세요. Moadm이 필요한 도구와 작업 방식을 더해서, 같은 요청에도 더 나은 결과가 나오게 해요.
           </p>
         </div>
-        <div className="grid gap-6 md:grid-cols-3">
+        <dl className="flex flex-col border-t border-line">
           {PARTS.map(([name, line, desc]) => (
-            <article key={name} className="flex flex-col gap-3 border border-line bg-surface px-8 py-9">
-              <h3 className="text-[22px] font-bold text-accent">{name}</h3>
-              <p className="text-[17px] font-bold">{line}</p>
-              <p className="leading-relaxed text-mute">{desc}</p>
-            </article>
+            <div key={name} className="grid gap-2 border-b border-line py-7 sm:grid-cols-[140px_1fr]">
+              <dt className="text-[22px] font-bold text-accent">{name}</dt>
+              <dd className="flex flex-col gap-1.5">
+                <span className="text-[17px] font-bold">{line}</span>
+                <span className="leading-relaxed text-mute">{desc}</span>
+              </dd>
+            </div>
           ))}
-        </div>
-      </section>
+        </dl>
+      </div>
 
       {/* Before / after */}
-      <section className="flex flex-col gap-12 bg-bg-alt px-6 py-24 lg:px-[120px] lg:py-[120px]">
+      <div className="flex flex-col gap-10">
         <div className="flex flex-col gap-5">
-          <Eyebrow>결과 비교</Eyebrow>
-          <h2 className="text-3xl font-bold tracking-[-0.02em] md:text-[44px]">같은 요청, 다른 결과</h2>
+          <h3 className="text-3xl font-bold tracking-[-0.02em] md:text-[40px]">같은 요청, 다른 결과</h3>
           <p className="flex w-fit items-center gap-3 border border-line bg-white px-5 py-3 text-[17px]">
             <span className="font-mono text-sm text-dim">요청</span>
             “동네 카페 예약 사이트 만들어줘”
           </p>
         </div>
-
-        <div className="grid gap-10 lg:grid-cols-2">
-          <Column label="AI만 쓸 때" tone="bad">
-            <BrowserFrame url="localhost:3000">
-              <GenericResult />
-            </BrowserFrame>
-            <ul className="flex flex-col gap-3 text-[15px] text-mute">
-              {WITHOUT.map((t) => (
-                <li key={t} className="flex gap-2.5">
-                  <span className="font-mono font-bold text-[#b42318]" aria-hidden>
-                    ✕
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </Column>
-
-          <Column label="AI Kit을 연결했을 때" tone="good">
-            <BrowserFrame url="cafe-sodam.vercel.app">
-              <MoadmResult />
-            </BrowserFrame>
-            <ul className="flex flex-col gap-3 text-[15px]">
-              {WITH.map(([t, skill]) => (
-                <li key={t} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span className="font-mono font-bold text-accent" aria-hidden>
-                    ✓
-                  </span>
-                  {t}
-                  <span className=" bg-accent-tint px-2 py-0.5 text-xs font-bold text-accent">{skill}</span>
-                </li>
-              ))}
-            </ul>
-          </Column>
-        </div>
-        <p className="text-sm text-dim">화면은 이해를 돕기 위한 예시예요. 실제 결과는 요청과 환경에 따라 달라져요.</p>
-      </section>
+        <Column label="AI만 쓸 때" tone="bad">
+          <BrowserFrame url="localhost:3000">
+            <GenericResult />
+          </BrowserFrame>
+          <ul className="flex flex-col gap-3 text-[15px] text-mute">
+            {WITHOUT.map((t) => (
+              <li key={t} className="flex gap-2.5">
+                <span className="font-mono font-bold text-[#b42318]" aria-hidden>
+                  ✕
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        </Column>
+        <Column label="AI Kit을 연결했을 때" tone="good">
+          <BrowserFrame url="cafe-sodam.vercel.app">
+            <MoadmResult />
+          </BrowserFrame>
+          <ul className="flex flex-col gap-3 text-[15px]">
+            {WITH.map(([t, skill]) => (
+              <li key={t} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="font-mono font-bold text-accent" aria-hidden>
+                  ✓
+                </span>
+                {t}
+                <span className=" bg-accent-tint px-2 py-0.5 text-xs font-bold text-accent">{skill}</span>
+              </li>
+            ))}
+          </ul>
+        </Column>
+        <p className="text-sm text-dim">이해를 돕기 위한 예시 화면이에요. 실제 결과는 요청 내용에 따라 달라요.</p>
+      </div>
     </>
   );
 }

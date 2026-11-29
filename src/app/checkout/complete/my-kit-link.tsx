@@ -9,6 +9,6 @@ export function MyKitLink() {
   return session ? (
     <ButtonLink href="/my">내 AI Kit에서 보기</ButtonLink>
   ) : (
-    <ButtonLink href="/login?next=/my">로그인하고 내 AI Kit에 저장</ButtonLink>
+    <ButtonLink href="/login?next=/my">로그인하고 저장하기</ButtonLink>
   );
 }

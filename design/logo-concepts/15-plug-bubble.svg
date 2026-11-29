@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><title>Moadm · 말풍선 플러그</title>
+<rect x="33" y="2" width="9" height="22" rx="4.5" fill="#1e3b2e"/>
+<rect x="58" y="2" width="9" height="22" rx="4.5" fill="#1e3b2e"/>
+<rect x="6" y="20" width="88" height="58" rx="20" fill="#2e7d5b"/>
+<path d="M22 74l-6 22 24-18z" fill="#2e7d5b"/>
+<path class="knock" d="M32 38l12 11-12 11" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="knock-f" x="52" y="56" width="18" height="7" rx="3.5" fill="#d4f56b"/>
+</svg>

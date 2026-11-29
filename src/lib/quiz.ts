@@ -22,7 +22,7 @@ export const QUESTIONS: Question[] = [
     key: "tool",
     tag: "AI 도구",
     title: "어떤 AI 도구를 쓰세요?",
-    help: "쓰는 도구에 맞는 연결 방법을 알려드려요.",
+    help: "도구마다 연결 방법이 달라요.",
     options: [
       { id: "claude", title: "Claude", desc: "Claude Code, Claude 앱" },
       { id: "codex", title: "Codex", desc: "OpenAI Codex" },
@@ -31,55 +31,55 @@ export const QUESTIONS: Question[] = [
       { id: "grok", title: "Grok", desc: "xAI Grok" },
       { id: "kimi", title: "Kimi", desc: "Moonshot Kimi" },
       { id: "opencode", title: "OpenCode", desc: "오픈소스 코딩 도구" },
-      { id: "other", title: "다른 도구 / 아직 없어요", desc: "시작할 도구부터 같이 골라요" },
+      { id: "other", title: "다른 도구 / 아직 없어요", desc: "시작하기 좋은 도구를 알려드려요" },
     ],
   },
   {
     key: "goal",
     tag: "목적",
-    title: "AI로 무엇을 만들고 싶으세요?",
-    help: "딱 하나만 골라주세요. 나중에 언제든 바꿀 수 있어요.",
+    title: "무엇을 만들고 싶으세요?",
+    help: "하나만 골라 주세요. 나중에 바꿀 수 있어요.",
     options: [
       { id: "website", title: "웹사이트", desc: "포트폴리오, 가게·브랜드 홈페이지" },
       { id: "webapp", title: "나만의 서비스", desc: "로그인, 결제가 있는 웹 서비스" },
       { id: "automation", title: "업무 자동화", desc: "엑셀 정리, 메일 발송, 자료 모으기" },
-      { id: "game", title: "게임 / 재미", desc: "브라우저 게임, 인터랙티브 작품" },
+      { id: "game", title: "게임", desc: "브라우저에서 하는 간단한 게임" },
     ],
   },
   {
     key: "screen",
     tag: "화면",
-    title: "화면에서 무엇이 가장 중요해요?",
-    help: "AI가 화면을 만들 때 어떤 쪽에 힘을 줄지 정해요.",
+    title: "화면은 어떻게 만들까요?",
+    help: "가장 원하는 쪽을 골라 주세요.",
     when: (a) => UI_GOALS.has(a.goal),
     options: [
-      { id: "clean", title: "깔끔하고 빠르게", desc: "무난하고 보기 좋은 화면이면 충분해요" },
-      { id: "unique", title: "남과 다르게", desc: "AI가 만든 티가 안 났으면 좋겠어요" },
+      { id: "clean", title: "깔끔하고 빠르게", desc: "무난하고 보기 좋으면 충분해요" },
+      { id: "unique", title: "남과 다르게", desc: "흔한 AI 디자인은 피하고 싶어요" },
       { id: "mine", title: "내 디자인 그대로", desc: "Figma 같은 디자인 파일이 있어요" },
     ],
   },
   {
     key: "level",
     tag: "경험",
-    title: "코딩, 얼마나 해보셨어요?",
-    help: "솔직하게 골라주세요. AI가 설명하는 난이도를 맞춰 드려요.",
+    title: "코딩해 본 적 있으세요?",
+    help: "답에 맞춰 AI가 설명하는 수준을 조절해요.",
     options: [
-      { id: "none", title: "처음이에요", desc: "터미널, 코드 둘 다 낯설어요" },
-      { id: "tutorial", title: "따라 해본 적 있어요", desc: "강의·튜토리얼을 조금 따라 해봤어요" },
-      { id: "ai-built", title: "AI로 만들어 봤어요", desc: "뭔가 만들긴 했는데 자꾸 막혀요" },
-      { id: "dev", title: "개발 경험 있어요", desc: "코드는 읽을 줄 알아요, 세팅이 귀찮을 뿐" },
+      { id: "none", title: "처음이에요", desc: "코드나 터미널을 다뤄 본 적 없어요" },
+      { id: "tutorial", title: "조금 따라 해 봤어요", desc: "강의나 튜토리얼을 따라 해 봤어요" },
+      { id: "ai-built", title: "AI로 만들어 봤어요", desc: "만들어 보긴 했는데 자주 막혀요" },
+      { id: "dev", title: "개발 경험이 있어요", desc: "코드는 읽을 수 있어요. 세팅이 번거로울 뿐이에요" },
     ],
   },
   {
     key: "pain",
     tag: "고민",
-    title: "지금 제일 막히는 건 뭐예요?",
-    help: "가장 가까운 하나를 골라주세요. 그 부분을 먼저 챙겨 드려요.",
+    title: "지금 가장 어려운 건 뭔가요?",
+    help: "고른 부분을 먼저 해결하도록 구성해요.",
     options: [
-      { id: "start", title: "어디서부터 시작할지", desc: "아이디어는 있는데 첫 단계를 모르겠어요" },
-      { id: "errors", title: "에러가 계속 나요", desc: "빨간 글씨가 뜨면 뭘 해야 할지 몰라요" },
-      { id: "mistakes", title: "AI가 뭘 망칠까 봐 무서워요", desc: "파일을 지우거나 돈이 드는 일을 할까 봐요" },
-      { id: "deploy", title: "배포·공유가 어려워요", desc: "내 컴퓨터 밖으로 꺼내는 법을 몰라요" },
+      { id: "start", title: "무엇부터 해야 할지 모르겠어요", desc: "아이디어는 있는데 첫 단계가 막막해요" },
+      { id: "errors", title: "에러가 계속 나요", desc: "에러 메시지를 봐도 뭘 해야 할지 몰라요" },
+      { id: "mistakes", title: "AI가 뭔가 망가뜨릴까 봐 걱정돼요", desc: "파일을 지우거나 요금이 나가는 일을 할까 봐요" },
+      { id: "deploy", title: "다른 사람에게 보여 주기 어려워요", desc: "만든 걸 링크로 공유하는 방법을 몰라요" },
     ],
   },
 ];
@@ -125,10 +125,10 @@ export type Kit = { title: string; items: KitItem[] };
 const PIECES = {
   fast: { name: "빠른 흐름", group: "일하는 순서", desc: "바로 만들어 보고 나중에 고쳐요" },
   planFirst: { name: "계획 먼저", group: "일하는 순서", desc: "만들기 전에 계획을 먼저 보여줘요" },
-  selfReview: { name: "스스로 리뷰", group: "검사", desc: "AI가 만든 것을 다시 확인해요" },
+  selfReview: { name: "스스로 리뷰", group: "검사", desc: "만든 결과를 AI가 다시 확인해요" },
   simplify: { name: "코드 정리", group: "검사", desc: "복잡해진 부분을 단순하게 정리해요" },
   uiQuality: { name: "화면 품질", group: "화면", desc: "화면을 깔끔하게 만들어요" },
-  uiUnique: { name: "AI 티 없애기", group: "화면", desc: "AI가 만든 것 같은 모양을 피해요" },
+  uiUnique: { name: "AI 티 없애기", group: "화면", desc: "흔한 AI 디자인을 피해요" },
   uiLink: { name: "디자인 연결", group: "화면", desc: "내 디자인 파일을 읽고 그대로 만들어요" },
   memory: { name: "기본 기억", group: "기억", desc: "규칙과 중요한 사실을 기억해요" },
   docs: { name: "최신 문서", group: "정보", desc: "도구의 최신 사용 설명서를 읽어요" },
@@ -136,8 +136,8 @@ const PIECES = {
   guard: { name: "차단 규칙", group: "안전", desc: "파일 지우기 같은 위험한 작업을 미리 막아요" },
   vetting: { name: "조각 검수", group: "안전", desc: "위험한 지시가 들어 있는지 검사해요" },
   keyVault: { name: "키 보관", group: "안전", desc: "비밀 키를 암호화해서 보관해요" },
-  connect: { name: "서비스 연결", group: "연결", desc: "배포 서비스와 연결해서 링크를 받아요" },
-  plainTalk: { name: "쉬운 설명", group: "표현", desc: "전문 용어를 쉬운 말로 풀어줘요" },
+  connect: { name: "서비스 연결", group: "연결", desc: "배포 서비스에 연결해 공유 링크를 만들어요" },
+  plainTalk: { name: "쉬운 설명", group: "표현", desc: "어려운 용어를 쉬운 말로 바꿔 설명해요" },
 } satisfies Record<string, KitItem>;
 
 const GOAL_TITLE: Record<string, string> = {
@@ -181,7 +181,7 @@ export function optionTitle(key: string, id: string | undefined) {
 // Prices and plans are NOT confirmed in DOC.true-plan (revenue model is still a proposal).
 export const PLANS = {
   starter: { name: "Starter", monthly: 9900, desc: "AI Kit 1개" },
-  pro: { name: "Pro", monthly: 19900, desc: "AI Kit 무제한 · 자동 업데이트" },
+  pro: { name: "Pro", monthly: 19900, desc: "AI Kit 무제한, 자동 업데이트" },
 } as const;
 export type PlanId = keyof typeof PLANS;
 

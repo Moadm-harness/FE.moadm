@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><title>Moadm · 미니멀 플러그</title>
+<rect x="31" y="6" width="10" height="30" rx="5" fill="#1e3b2e"/>
+<rect x="59" y="6" width="10" height="30" rx="5" fill="#1e3b2e"/>
+<path fill-rule="evenodd" d="M16 36h68v16a34 34 0 0 1-68 0zM42 54a8 8 0 1 0 16 0a8 8 0 1 0-16 0z" fill="#2e7d5b"/>
+<circle class="accent" cx="50" cy="54" r="8" fill="#d4f56b"/>
+<path d="M50 86v10" stroke="#2e7d5b" stroke-width="10" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><title>Moadm · 플러그</title>
+<rect x="34" y="4" width="9" height="24" rx="4.5" fill="#1e3b2e"/>
+<rect x="57" y="4" width="9" height="24" rx="4.5" fill="#1e3b2e"/>
+<!-- body with the socket hole cut out, so single-color versions keep the dot -->
+<path fill-rule="evenodd" d="M36 24h28a20 20 0 0 1 20 20v6a20 20 0 0 1-20 20H36a20 20 0 0 1-20-20v-6a20 20 0 0 1 20-20zM41 47a9 9 0 1 0 18 0a9 9 0 1 0-18 0z" fill="#2e7d5b"/>
+<path d="M50 70v22" stroke="#2e7d5b" stroke-width="10" stroke-linecap="round"/>
+<circle class="accent" cx="50" cy="47" r="9" fill="#d4f56b"/>
+</svg>

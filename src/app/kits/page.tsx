@@ -5,7 +5,7 @@ import { SiteShell } from "@/components/site";
 import { PRESETS } from "@/lib/presets";
 import { QUESTIONS, flowQuery, optionTitle, recommendKit } from "@/lib/quiz";
 
-export const metadata: Metadata = { title: "AI Kit 둘러보기 — Moadm" };
+export const metadata: Metadata = { title: "AI Kit 둘러보기 | Moadm" };
 
 // The goal filter lives in the URL (?goal=website), so filter chips are plain links.
 export const instant = false;
@@ -27,7 +27,7 @@ export default async function KitsPage({ searchParams }: PageProps<"/kits">) {
         <div className="flex flex-col gap-3">
           <h1 className="text-3xl font-bold tracking-[-0.02em] md:text-[40px]">AI Kit 둘러보기</h1>
           <p className="text-[17px] text-mute">
-            잘 만드는 사람이 미리 묶어 둔 AI Kit이에요. 마음에 드는 걸 고르고, 쓰는 AI 도구만 선택하면 바로 연결할 수 있어요.
+            목적별로 미리 구성해 둔 AI Kit이에요. 고른 뒤 쓰는 AI 도구만 선택하면 바로 연결할 수 있어요.
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export default async function KitsPage({ searchParams }: PageProps<"/kits">) {
                   </div>
                   <p className="leading-relaxed text-mute">{p.summary}</p>
                   <p className="text-sm">
-                    <span className="font-semibold">이런 분께 </span>
+                    <span className="font-semibold">추천 대상 </span>
                     <span className="text-mute">{p.audience}</span>
                   </p>
                   <ul className="flex flex-wrap gap-2" aria-label="들어 있는 조각">
@@ -76,7 +76,7 @@ export default async function KitsPage({ searchParams }: PageProps<"/kits">) {
                   </ul>
                   {/* Starts the quiz at the tool question with the preset's other answers filled in. */}
                   <ButtonLink href={`/start?${flowQuery(p.answers)}`} className="mt-auto w-full">
-                    이 AI Kit으로 시작하기
+                    이 AI Kit 쓰기
                   </ButtonLink>
                 </li>
               );
@@ -85,7 +85,7 @@ export default async function KitsPage({ searchParams }: PageProps<"/kits">) {
         )}
 
         <p className="text-sm text-dim">
-          지금 보이는 AI Kit은 Moadm 팀이 만든 예시예요. 직접 만든 AI Kit을 올리고 판매하는 기능은 곧 열려요.
+          지금은 Moadm 팀이 만든 예시만 있어요. 직접 만든 AI Kit을 올리는 기능은 준비 중이에요.
         </p>
       </section>
     </SiteShell>

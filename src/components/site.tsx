@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ButtonLink, Check, Logo } from "@/components/landing-ui";
 import { AccountLinks } from "@/components/account-links";
 import { NavLinks } from "@/components/nav-links";
+import { FloatingHeader } from "@/components/floating-header";
 import { PLANS, won } from "@/lib/quiz";
 
 
@@ -9,14 +10,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <main className="flex flex-1 flex-col bg-bg font-landing text-[#18181b]">
       {/* Fixed to the top while scrolling; the mobile nav row sticks with it. */}
-      <div className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
-        <header className="flex items-center justify-between px-6 py-5 lg:px-[120px]">
+      <FloatingHeader>
+        <header className="flex items-center justify-between px-6 py-5 transition-[padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:px-[120px] md:group-data-[scrolled=true]:px-6 md:group-data-[scrolled=true]:py-3">
           <Logo />
           <NavLinks className="hidden gap-7 text-[15px] font-medium text-mute md:flex lg:gap-10" />
           <AccountLinks />
         </header>
         <NavLinks className="flex gap-6 overflow-x-auto border-t border-line px-6 py-3 text-[15px] font-medium text-mute md:hidden" />
-      </div>
+      </FloatingHeader>
       {children}
       <footer className="mt-auto flex flex-wrap justify-between gap-4 border-t border-line px-6 py-8 text-[13px] text-dim lg:px-[120px]">
         <span>© 2026 Moadm</span>
@@ -35,44 +36,39 @@ export const Eyebrow = ({ children }: { children: string }) => (
 );
 
 const PROBLEMS = [
-  ["“AI 도구를 어떻게 설정하는지 모르겠어요”", "쓰는 AI 도구와 목적을 고르면, 거기에 맞는 AI Kit을 골라 드려요."],
-  ["“AI가 자꾸 엉뚱한 코드를 짜요”", "AI Kit이 AI에게 일하는 순서와 규칙을 알려줘서, 처음부터 제대로 만들어요."],
-  ["“AI가 뭘 망칠까 봐 무서워요”", "파일 지우기나 서버 멈추기 같은 위험한 작업은 미리 막아요."],
+  ["AI 도구 설정을 어떻게 하는지 모르겠어요", "쓰는 도구와 목적만 고르면 필요한 설정은 Moadm이 해요."],
+  ["AI가 엉뚱한 코드를 만들어요", "AI Kit이 일하는 순서와 규칙을 알려줘서 결과가 안정적이에요."],
+  ["AI가 뭔가 망가뜨릴까 봐 걱정돼요", "파일 삭제나 서버 중지 같은 위험한 작업은 미리 막혀 있어요."],
 ];
 
-export function ProblemsSection() {
+// Chapter "왜 Moadm" (#why)
+export function WhyContent() {
   return (
-    <section id="why" className="flex flex-col gap-14 px-6 py-24 lg:px-[120px] lg:py-[120px]">
-      <div className="flex flex-col gap-4">
-        <Eyebrow>왜 Moadm</Eyebrow>
-        <h2 className="text-3xl font-bold tracking-[-0.02em] md:text-[44px]">막히는 지점, 저희가 먼저 다 겪어봤어요</h2>
-      </div>
-      <div className="grid gap-6 md:grid-cols-3">
-        {PROBLEMS.map(([q, a], i) => (
-          <article key={q} className="flex flex-col gap-5 border border-line bg-surface px-8 py-9">
-            <span className="text-[15px] font-bold text-accent">0{i + 1}</span>
-            <h3 className="text-[22px] leading-snug font-bold">{q}</h3>
-            <p className="leading-relaxed text-mute">{a}</p>
-          </article>
+    <div className="flex flex-col gap-8">
+      <h3 className="text-3xl font-bold tracking-[-0.02em] md:text-[40px]">이런 고민이 있었다면</h3>
+      <ul className="flex flex-col border-t border-line">
+        {PROBLEMS.map(([q, a]) => (
+          <li key={q} className="flex flex-col gap-3 border-b border-line py-9">
+            <p className="text-[22px] leading-snug font-bold md:text-[26px]">“{q}”</p>
+            <p className="text-[17px] leading-relaxed text-mute">{a}</p>
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </div>
   );
 }
 
 const PLAN_CARDS = [
-  { id: "starter", tagline: "첫 프로젝트를 만드는 입문자용", feats: ["AI Kit 1개", "연결 명령어와 가이드", "커뮤니티 질문방"] },
-  { id: "pro", tagline: "계속 만들고 배포하는 바이브코더용", feats: ["AI Kit 무제한 다시 만들기", "새 기능 자동 업데이트", "막힐 때 1:1 디스코드 지원"] },
+  { id: "starter", tagline: "처음 하나 만들어 보는 분", feats: ["AI Kit 1개", "연결 가이드", "커뮤니티 질문방"] },
+  { id: "pro", tagline: "여러 개 만들고 계속 운영하는 분", feats: ["AI Kit 무제한", "새 기능 자동 업데이트", "1:1 디스코드 문의"] },
 ] as const;
 
-export function PricingSection() {
+// Chapter "가격" (#pricing)
+export function PricingContent() {
   return (
-    <section id="pricing" className="flex flex-col items-center gap-14 bg-bg-alt px-6 py-24 lg:py-[120px]">
-      <div className="flex flex-col items-center gap-4 text-center">
-        <Eyebrow>가격</Eyebrow>
-        <h2 className="text-3xl font-bold tracking-[-0.02em] md:text-[44px]">커피 두 잔 값으로 시작하세요</h2>
-      </div>
-      <div className="grid w-full max-w-[904px] gap-6 md:grid-cols-2">
+    <div className="flex flex-col gap-10">
+      <h3 className="text-3xl font-bold tracking-[-0.02em] md:text-[40px]">필요한 만큼 고르세요</h3>
+      <div className="grid gap-6 xl:grid-cols-2">
         {PLAN_CARDS.map(({ id, tagline, feats }) => {
           const hot = id === "pro";
           return (
@@ -98,12 +94,21 @@ export function PricingSection() {
                 ))}
               </ul>
               <ButtonLink href={`/start?plan=${id}`} variant={hot ? "primary" : "ghost"} className="mt-auto w-full">
-                {hot ? "7일 무료로 시작하기" : "Starter로 시작"}
+                {hot ? "7일 무료로 시작하기" : "Starter 시작하기"}
               </ButtonLink>
             </article>
           );
         })}
       </div>
-    </section>
+      <div className="flex flex-col items-start justify-between gap-5 border border-line px-8 py-7 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-1.5">
+          <p className="text-lg font-bold">미리 구성된 AI Kit도 있어요</p>
+          <p className="text-mute">목적별로 만들어 둔 AI Kit을 골라 바로 쓸 수 있어요.</p>
+        </div>
+        <ButtonLink href="/kits" variant="ghost" className="shrink-0">
+          AI Kit 둘러보기
+        </ButtonLink>
+      </div>
+    </div>
   );
 }

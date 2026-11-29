@@ -27,7 +27,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
       <TopBar step={total} total={total} label="AI Kit 만들기 완료" />
       <CheckoutForm kitTitle={kit.title} initialPlan={plan} answersQuery={flowQuery(answers)}>
         <div className="flex flex-col gap-5">
-          <p className="text-[15px] font-medium text-steel">나만의 AI Kit이 준비됐어요</p>
+          <p className="text-[15px] font-medium text-steel">추천 결과</p>
           <h1 className="font-display text-[34px] leading-[1.2] md:text-[46px]">{kit.title}</h1>
           <div className="flex flex-wrap items-center gap-2.5">
             <ul className="flex flex-wrap gap-2.5" aria-label="내 답변">
@@ -41,14 +41,14 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
               href={`/start?${flowQuery(answers, plan, 0)}`}
               className="px-1 text-sm font-medium text-steel underline underline-offset-4 hover:text-ink"
             >
-              답변 바꾸기
+              다시 답하기
             </Link>
           </div>
         </div>
 
-        <section className="flex flex-col gap-2 bg-cap p-7 md:p-8">
-          <h2 className="text-lg font-semibold">AI Kit에 들어 있는 {kit.items.length}가지</h2>
-          <p className="pb-3 text-sm text-graphite">파일을 받을 필요 없어요. 연결 명령어 한 줄이면 AI 도구가 알아서 받아 오고, 업데이트도 자동이에요.</p>
+        <section className="flex flex-col gap-2 border border-line bg-cap p-7 md:p-8">
+          <h2 className="text-lg font-semibold">구성 {kit.items.length}가지</h2>
+          <p className="pb-3 text-sm text-graphite">설치할 파일은 없어요. 결제 후 받는 문장 하나로 연결되고, 업데이트도 자동이에요.</p>
           <ul className="flex flex-col">
             {kit.items.map((it) => (
               <li key={it.name} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-edge py-3.5 first:border-t-0">

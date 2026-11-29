@@ -18,7 +18,7 @@ export function AccountLinks() {
 
   if (!session) {
     return (
-      <ButtonLink href="/login" variant="ghost" className="!h-10 !px-4 !text-[15px]">
+      <ButtonLink href="/login" variant="ghost" className="!h-10 !px-4 !text-[15px] transition-[border-radius,background-color,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:group-data-[scrolled=true]:rounded-full">
         시작하기
       </ButtonLink>
     );

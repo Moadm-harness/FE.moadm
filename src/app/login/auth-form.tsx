@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
 import { MIN_PASSWORD, validateAuth, type AuthErrors, type AuthFields, type AuthMode } from "@/lib/auth";
+import { api, errorMessage } from "@/lib/api";
 import { signIn } from "@/lib/session";
 
 const input =
@@ -47,7 +48,9 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
   const [notice, setNotice] = useState("");
   const action = signup ? "회원가입" : "로그인";
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const fields: AuthFields = {
@@ -64,15 +67,23 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
       setNotice("");
       return;
     }
-    // shortcut: no auth backend yet, so any valid form "logs in" locally (email only, never the password).
-    // Replace with the auth API call and redirect only on success.
-    signIn(fields.email);
-    router.push(next);
+    // API-01 then API-02: signing up logs the user in right away.
+    setBusy(true);
+    try {
+      const email = fields.email.trim();
+      if (signup) await api.signup(email, fields.password);
+      const r = await api.login(email, fields.password);
+      signIn({ email, token: r.accessToken, expiresAt: Date.now() + r.expiresIn * 1000 });
+      router.push(next);
+    } catch (err) {
+      setNotice(errorMessage(err));
+      setBusy(false);
+    }
   }
 
   function social(name: string) {
     // shortcut: OAuth (Kakao, Google) is not connected yet.
-    setNotice(`${name} ${action}은 곧 열려요.`);
+    setNotice(`${name} ${action}은 준비 중이에요.`);
   }
 
   return (
@@ -96,7 +107,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
 
       <div className="flex items-center gap-3 text-sm text-steel" aria-hidden>
         <span className="h-px flex-1 bg-edge" />
-        또는 이메일로
+        또는
         <span className="h-px flex-1 bg-edge" />
       </div>
 
@@ -108,7 +119,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
           type="password"
           autoComplete={signup ? "new-password" : "current-password"}
           error={errors.password}
-          hint={signup ? `${MIN_PASSWORD}자 이상으로 만들어 주세요.` : undefined}
+          hint={signup ? `${MIN_PASSWORD}자 이상 입력해 주세요.` : undefined}
         />
         {signup && (
           <>
@@ -128,7 +139,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
                   aria-describedby={errors.agreed ? "agreed-error" : undefined}
                   className="mt-0.5 size-[18px] shrink-0 accent-accent"
                 />
-                이용약관과 개인정보 처리방침에 동의해요 (필수)
+                [필수] 이용약관 및 개인정보 처리방침 동의
               </label>
               {errors.agreed && (
                 <p id="agreed-error" className="text-sm text-[#e52222]">
@@ -138,7 +149,7 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
             </div>
           </>
         )}
-        <Button type="submit" className="w-full">
+        <Button type="submit" disabled={busy} className="w-full">
           {signup ? "이메일로 가입하기" : "로그인"}
         </Button>
       </form>
@@ -147,9 +158,9 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
         <div role="status" className="flex flex-col gap-2 border border-edge bg-white p-4 text-[15px]">
           <p>{notice}</p>
           <p className="text-graphite">
-            지금은 로그인 없이도{" "}
+            로그인하지 않아도{" "}
             <Link href="/start" className="font-semibold text-accent underline underline-offset-4">
-              나만의 AI Kit을 만들 수 있어요
+              AI Kit을 만들 수 있어요
             </Link>
             .
           </p>

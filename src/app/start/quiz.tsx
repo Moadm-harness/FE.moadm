@@ -77,7 +77,7 @@ export function Quiz({ step, answers, plan }: { step: number; answers: Answers; 
         <div className="flex items-center justify-between pt-2">
           {step === 0 ? (
             <Link href="/" className="text-[15px] font-medium text-steel hover:text-ink">
-              처음 화면으로
+              홈으로
             </Link>
           ) : (
             <ButtonLink variant="ghost" href={`/start?${flowQuery(answers, plan, step - 1)}`}>
@@ -85,7 +85,7 @@ export function Quiz({ step, answers, plan }: { step: number; answers: Answers; 
             </ButtonLink>
           )}
           <Button onClick={next} disabled={!selected} className="min-w-32">
-            {last ? "내 AI Kit 보기" : "다음"}
+            {last ? "결과 보기" : "다음"}
           </Button>
         </div>
       </main>

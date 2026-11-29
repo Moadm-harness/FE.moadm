@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><title>Moadm · 전선 m</title>
+<rect x="11" y="2" width="6" height="12" rx="3" fill="#1e3b2e"/>
+<rect x="23" y="2" width="6" height="12" rx="3" fill="#1e3b2e"/>
+<rect x="6" y="11" width="28" height="24" rx="9" fill="#1e3b2e"/>
+<path d="M20 35V90M20 62a14 14 0 0 1 28 0v28M48 62a14 14 0 0 1 28 0v28" stroke="#2e7d5b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="86" cy="88" r="8" fill="#d4f56b"/>
+</svg>

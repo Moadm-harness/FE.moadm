@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Moadm 로고 시안</title>
+<style>
+  @font-face { font-family: KakaoBig; src: url("../../src/app/fonts/KakaoBigSans-Bold.woff2") format("woff2"); font-weight: 700; }
+  @font-face { font-family: KakaoSmall; src: url("../../src/app/fonts/KakaoSmallSans-Regular.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: KakaoSmall; src: url("../../src/app/fonts/KakaoSmallSans-Bold.woff2") format("woff2"); font-weight: 700; }
+  :root { --deep:#1e3b2e; --mid:#1b5e42; --green:#2e7d5b; --mint:#2ee6a8; --lime:#d4f56b; --ink:#171719; --mute:#6b6e75; --line:#e3e4e1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f4f2; color: var(--ink); font-family: KakaoSmall, system-ui, sans-serif; }
+  header { padding: 48px 48px 8px; }
+  h1 { font-family: KakaoBig, system-ui, sans-serif; font-size: 32px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--mute); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; padding: 32px 48px 64px; }
+  .card { background: #fff; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+  .hero { background: #fafaf8; height: 200px; display: grid; place-items: center; }
+  .hero img { width: 128px; height: 128px; }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .lockup img { width: 38px; height: 38px; }
+  .word { font-family: KakaoBig, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -0.03em; line-height: 1; }
+  .icons { display: flex; gap: 12px; }
+  .tile { width: 72px; height: 72px; border-radius: 16px; display: grid; place-items: center; }
+  .t-dark { background: var(--mid); }
+  .t-lime { background: var(--lime); }
+  .t-white { background: #fff; border: 1px solid var(--line); }
+  .sizes { display: flex; align-items: end; gap: 14px; color: var(--mute); font-size: 12px; }
+  .sizes img { display: block; }
+  h2 { font-family: KakaoSmall, system-ui, sans-serif; font-weight: 700; font-size: 18px; margin: 0; }
+  .card p { margin: 0; color: var(--mute); font-size: 14px; line-height: 1.6; }
+  .o-word { display: flex; align-items: baseline; gap: 0; }
+  .o-word img { width: 26px; height: 26px; margin: 0 1px; transform: translateY(3px); }
+  .m128 svg{width:128px;height:128px;display:block} .m40 svg{width:40px;height:40px;display:block} .m38 svg{width:38px;height:38px;display:block}
+  .m32 svg{width:32px;height:32px;display:block} .m16 svg{width:16px;height:16px;display:block} .m26 svg{width:26px;height:26px;display:block;margin:0 1px;transform:translateY(3px)}
+  /* single-color version of a mark: recolor every filled or stroked shape */
+  .mono [fill]:not([fill="none"]){fill:var(--c)} .mono [stroke]{stroke:var(--c)}
+  .mono .accent{display:none} /* accents sit in cut-out holes; hide them so the tile color shows through */
+  .t-dark{--bg:#1b5e42} .t-lime{--bg:#d4f56b}
+  .mono .knock{stroke:var(--bg)!important} .mono .knock-f,.mono .knock-f *{fill:var(--bg)!important} /* knocked-out details take the tile color */
+  .t-dark{--c:#fff} .t-lime{--c:#1e3b2e}
+</style>
+</head>
+<body>
+<header>
+  <h1>Moadm 로고 시안</h1>
+  <p>각 시안은 같은 폴더의 SVG 파일이에요. 큰 마크 · 글자 조합 · 앱 아이콘 3종 · 작은 크기(32/16px)를 함께 봐요.</p>
+</header>
+<main class="grid" id="grid"></main>
+<script>
+  // Inlined from the .svg files in this folder (regenerate if they change).
+  const SVG = {"01-gather.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 모아 담기</title>\n<rect x=\"8\" y=\"10\" width=\"38\" height=\"38\" rx=\"10\" fill=\"#1e3b2e\"/>\n<rect x=\"8\" y=\"54\" width=\"38\" height=\"38\" rx=\"10\" fill=\"#2e7d5b\"/>\n<rect x=\"54\" y=\"54\" width=\"38\" height=\"38\" rx=\"10\" fill=\"#2ee6a8\"/>\n<rect x=\"58\" y=\"4\" width=\"38\" height=\"38\" rx=\"10\" fill=\"#d4f56b\" transform=\"rotate(8 77 23)\"/>\n</svg>", "02-arch-m.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 조각 m</title>\n<path d=\"M14 90V48a18 18 0 0 1 36 0v42M50 48a18 18 0 0 1 36 0v42\" stroke=\"#2e7d5b\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<rect x=\"72\" y=\"2\" width=\"20\" height=\"20\" rx=\"6\" fill=\"#d4f56b\"/>\n</svg>", "03-ring-o.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · o 링</title>\n<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2e7d5b\"/><stop offset=\".6\" stop-color=\"#2ee6a8\"/><stop offset=\"1\" stop-color=\"#d4f56b\"/></linearGradient></defs>\n<circle cx=\"48\" cy=\"54\" r=\"30\" stroke=\"url(#g)\" stroke-width=\"16\"/>\n<circle cx=\"80\" cy=\"20\" r=\"13\" fill=\"#d4f56b\"/>\n</svg>", "04-fold-m.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 맞물린 M</title>\n<path d=\"M8 90V16a4 4 0 0 1 6.8-2.8L47 46v44z\" fill=\"#1e3b2e\"/>\n<path d=\"M92 90V16a4 4 0 0 0-6.8-2.8L53 46v44z\" fill=\"#2ee6a8\"/>\n</svg>", "05-plug.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 플러그</title>\n<rect x=\"34\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"57\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<!-- body with the socket hole cut out, so single-color versions keep the dot -->\n<path fill-rule=\"evenodd\" d=\"M36 24h28a20 20 0 0 1 20 20v6a20 20 0 0 1-20 20H36a20 20 0 0 1-20-20v-6a20 20 0 0 1 20-20zM41 47a9 9 0 1 0 18 0a9 9 0 1 0-18 0z\" fill=\"#2e7d5b\"/>\n<path d=\"M50 70v22\" stroke=\"#2e7d5b\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n<circle class=\"accent\" cx=\"50\" cy=\"47\" r=\"9\" fill=\"#d4f56b\"/>\n</svg>", "06-pouch.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 모아 담는 주머니</title>\n<!-- pouch with the three pieces cut out, so single-color versions keep them -->\n<path fill-rule=\"evenodd\" d=\"M30 30h40c14 8 22 22 22 36 0 16-12 28-42 28S8 82 8 66c0-14 8-28 22-36zM30 64a6 6 0 1 0 12 0a6 6 0 1 0-12 0zM44 64a6 6 0 1 0 12 0a6 6 0 1 0-12 0zM58 64a6 6 0 1 0 12 0a6 6 0 1 0-12 0z\" fill=\"#2e7d5b\"/>\n<path d=\"M28 30c6-5 14-8 22-8s16 3 22 8\" stroke=\"#1e3b2e\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n<circle cx=\"50\" cy=\"14\" r=\"9\" fill=\"#d4f56b\"/>\n<circle class=\"accent\" cx=\"36\" cy=\"64\" r=\"6\" fill=\"#2ee6a8\"/><circle class=\"accent\" cx=\"50\" cy=\"64\" r=\"6\" fill=\"#d4f56b\"/><circle class=\"accent\" cx=\"64\" cy=\"64\" r=\"6\" fill=\"#2ee6a8\"/>\n</svg>", "07-converge.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 가운데로 모이는 조각</title>\n<rect x=\"42\" y=\"4\" width=\"16\" height=\"34\" rx=\"8\" fill=\"#1e3b2e\"/>\n<rect x=\"62\" y=\"42\" width=\"34\" height=\"16\" rx=\"8\" fill=\"#2ee6a8\"/>\n<rect x=\"42\" y=\"62\" width=\"16\" height=\"34\" rx=\"8\" fill=\"#2e7d5b\"/>\n<rect x=\"4\" y=\"42\" width=\"34\" height=\"16\" rx=\"8\" fill=\"#d4f56b\"/>\n<circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#1e3b2e\"/>\n</svg>", "08-plug-m.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 플러그 m</title>\n<rect x=\"30\" y=\"6\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"61\" y=\"6\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<path d=\"M18 92V54a16.5 16.5 0 0 1 33 0v38M49 54a16.5 16.5 0 0 1 33 0v38\" stroke=\"#2e7d5b\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n</svg>", "09-plug-socket.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 플러그와 소켓</title>\n<rect x=\"4\" y=\"28\" width=\"40\" height=\"44\" rx=\"16\" fill=\"#2e7d5b\"/>\n<rect x=\"40\" y=\"37\" width=\"20\" height=\"8\" rx=\"4\" fill=\"#1e3b2e\"/>\n<rect x=\"40\" y=\"55\" width=\"20\" height=\"8\" rx=\"4\" fill=\"#1e3b2e\"/>\n<path fill-rule=\"evenodd\" d=\"M76 20h8a12 12 0 0 1 12 12v36a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12V32a12 12 0 0 1 12-12zM70 37h10v8H70zM70 55h10v8H70z\" fill=\"#d4f56b\"/>\n</svg>", "10-plug-pieces.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 조각 플러그</title>\n<rect x=\"34\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"57\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"16\" y=\"28\" width=\"32\" height=\"31\" rx=\"9\" fill=\"#1e3b2e\"/>\n<rect x=\"52\" y=\"28\" width=\"32\" height=\"31\" rx=\"9\" fill=\"#d4f56b\"/>\n<rect x=\"16\" y=\"63\" width=\"32\" height=\"31\" rx=\"9\" fill=\"#2e7d5b\"/>\n<rect x=\"52\" y=\"63\" width=\"32\" height=\"31\" rx=\"9\" fill=\"#2ee6a8\"/>\n</svg>", "11-plug-cord-m.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 전선 m</title>\n<rect x=\"11\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\" fill=\"#1e3b2e\"/>\n<rect x=\"23\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\" fill=\"#1e3b2e\"/>\n<rect x=\"6\" y=\"11\" width=\"28\" height=\"24\" rx=\"9\" fill=\"#1e3b2e\"/>\n<path d=\"M20 35V90M20 62a14 14 0 0 1 28 0v28M48 62a14 14 0 0 1 28 0v28\" stroke=\"#2e7d5b\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<circle cx=\"86\" cy=\"88\" r=\"8\" fill=\"#d4f56b\"/>\n</svg>", "12-plug-ring.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 링 플러그</title>\n<rect x=\"36\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"55\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<circle cx=\"50\" cy=\"60\" r=\"28\" stroke=\"#2e7d5b\" stroke-width=\"15\"/>\n<circle class=\"accent\" cx=\"50\" cy=\"60\" r=\"9\" fill=\"#d4f56b\"/>\n</svg>", "13-plug-minimal.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 미니멀 플러그</title>\n<rect x=\"31\" y=\"6\" width=\"10\" height=\"30\" rx=\"5\" fill=\"#1e3b2e\"/>\n<rect x=\"59\" y=\"6\" width=\"10\" height=\"30\" rx=\"5\" fill=\"#1e3b2e\"/>\n<path fill-rule=\"evenodd\" d=\"M16 36h68v16a34 34 0 0 1-68 0zM42 54a8 8 0 1 0 16 0a8 8 0 1 0-16 0z\" fill=\"#2e7d5b\"/>\n<circle class=\"accent\" cx=\"50\" cy=\"54\" r=\"8\" fill=\"#d4f56b\"/>\n<path d=\"M50 86v10\" stroke=\"#2e7d5b\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n</svg>", "14-plug-spark.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 번개 플러그</title>\n<rect x=\"33\" y=\"4\" width=\"9\" height=\"22\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"58\" y=\"4\" width=\"9\" height=\"22\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<path fill-rule=\"evenodd\" d=\"M36 22h28a20 20 0 0 1 20 20v10a20 20 0 0 1-20 20H36a20 20 0 0 1-20-20V42a20 20 0 0 1 20-20zM55 30L39 52h11l-5 14 17-22H51z\" fill=\"#2e7d5b\"/>\n<path class=\"accent\" d=\"M55 30L39 52h11l-5 14 17-22H51z\" fill=\"#d4f56b\"/>\n<path d=\"M50 72v22\" stroke=\"#2e7d5b\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n</svg>", "15-plug-bubble.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 말풍선 플러그</title>\n<rect x=\"33\" y=\"2\" width=\"9\" height=\"22\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"58\" y=\"2\" width=\"9\" height=\"22\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"6\" y=\"20\" width=\"88\" height=\"58\" rx=\"20\" fill=\"#2e7d5b\"/>\n<path d=\"M22 74l-6 22 24-18z\" fill=\"#2e7d5b\"/>\n<path class=\"knock\" d=\"M32 38l12 11-12 11\" stroke=\"#ffffff\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<rect class=\"knock-f\" x=\"52\" y=\"56\" width=\"18\" height=\"7\" rx=\"3.5\" fill=\"#d4f56b\"/>\n</svg>", "16-plug-M.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 플러그 M</title>\n<rect x=\"9.5\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"81.5\" y=\"4\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<path d=\"M14 90V42l36 34 36-34v48\" stroke=\"#2e7d5b\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n<circle cx=\"50\" cy=\"34\" r=\"9\" fill=\"#d4f56b\"/>\n</svg>", "17-outlet.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 콘센트</title>\n<path fill-rule=\"evenodd\" d=\"M30 6h40a24 24 0 0 1 24 24v40a24 24 0 0 1-24 24H30A24 24 0 0 1 6 70V30A24 24 0 0 1 30 6zM30 34a5 5 0 0 1 10 0v18a5 5 0 0 1-10 0zM60 34a5 5 0 0 1 10 0v18a5 5 0 0 1-10 0zM43 70a7 7 0 1 0 14 0a7 7 0 1 0-14 0z\" fill=\"#2e7d5b\"/>\n<circle class=\"accent\" cx=\"50\" cy=\"70\" r=\"7\" fill=\"#d4f56b\"/>\n</svg>", "18-plug-drop.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 물방울 플러그</title>\n<rect x=\"34\" y=\"2\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<rect x=\"57\" y=\"2\" width=\"9\" height=\"24\" rx=\"4.5\" fill=\"#1e3b2e\"/>\n<path fill-rule=\"evenodd\" d=\"M30 24h40c10 9 18 22 18 36 0 20-16 36-38 36S12 80 12 60c0-14 8-27 18-36zM41 60a9 9 0 1 0 18 0a9 9 0 1 0-18 0z\" fill=\"#2e7d5b\"/>\n<circle class=\"accent\" cx=\"50\" cy=\"60\" r=\"9\" fill=\"#d4f56b\"/>\n</svg>", "19-plug-badge.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" fill=\"none\"><title>Moadm · 플러그 배지</title>\n<rect x=\"4\" y=\"4\" width=\"92\" height=\"92\" rx=\"26\" fill=\"#1e3b2e\"/>\n<g class=\"knock-f\" fill=\"#d4f56b\">\n<rect x=\"37\" y=\"18\" width=\"8\" height=\"18\" rx=\"4\"/>\n<rect x=\"55\" y=\"18\" width=\"8\" height=\"18\" rx=\"4\"/>\n<path d=\"M30 34h40v10a20 20 0 0 1-40 0z\"/>\n<rect x=\"46\" y=\"60\" width=\"8\" height=\"22\" rx=\"4\"/>\n</g>\n</svg>"};
+  const CONCEPTS = [
+    ["01-gather.svg", "1. 모아 담기", "네 조각 중 라임 조각이 살짝 기울어진 채 막 들어오는 순간. 흩어진 도구를 하나로 모으는 서비스 그대로예요."],
+    ["02-arch-m.svg", "2. 조각 m", "아치 두 개로 쌓은 소문자 m 위에 조각 하나. 이름 첫 글자이면서 쌓아 올리는 Kit."],
+    ["03-ring-o.svg", "3. o 링", "moadm의 o를 초록→라임 링으로 바꾸고 조각이 들어와요. 랜딩의 “AI Kit 원”과 같은 이야기.", true],
+    ["04-fold-m.svg", "4. 맞물린 M", "내 AI 도구(짙은 초록)와 Moadm 조각(민트)이 가운데서 만나 M이 돼요."],
+    ["05-plug.svg", "5. 플러그", "한 번 꽂으면 연결. 설치 없이 문장 하나로 연결된다는 점을 가장 쉽게 말해요."],
+    ["06-pouch.svg", "6. 모아 담는 주머니", "끈을 묶은 주머니 안에 조각 세 개. ‘모아담’이라는 이름을 그대로 물건으로 옮겼어요."],
+    ["07-converge.svg", "7. 가운데로", "네 방향의 조각이 가운데 한 점으로 모여요. 작게 써도 또렷한 기호형 마크."],
+    ["08-plug-m.svg", "8. 플러그 m", "소문자 m의 두 아치 위에 플러그 다리를 꽂았어요. 이름과 ‘연결’을 한 번에 말해요."],
+    ["09-plug-socket.svg", "9. 플러그와 소켓", "초록 플러그(내 AI 도구)가 라임 소켓(Moadm)에 막 꽂히기 직전. 연결되는 순간을 그렸어요."],
+    ["10-plug-pieces.svg", "10. 조각 플러그", "플러그 몸통을 네 개의 Kit 조각으로 만들었어요. 모아서 꽂는 AI Kit."],
+    ["11-plug-cord-m.svg", "11. 전선 m", "플러그에서 나온 전선이 그대로 m 글자가 돼요. 끝의 라임 점은 연결된 상태."],
+    ["12-plug-ring.svg", "12. 링 플러그", "o 링에 플러그 다리를 달았어요. 랜딩의 AI Kit 원과 플러그를 합친 모양.", false],
+    ["13-plug-minimal.svg", "13. 미니멀 플러그", "가장 단순한 플러그 실루엣과 가운데 라임 점. 작게 써도 가장 또렷해요."],
+    ["14-plug-spark.svg", "14. 번개 플러그", "플러그 몸통에 라임 번개. 꽂는 순간 AI가 힘을 얻는다는 느낌."],
+    ["15-plug-bubble.svg", "15. 말풍선 플러그", "말풍선에 플러그 다리를 달았어요. ‘문장 하나 붙여 넣으면 연결’을 한 기호로."],
+    ["16-plug-M.svg", "16. 플러그 M", "대문자 M의 양 끝이 플러그 다리로 솟아요. 가운데 라임 점은 Moadm 조각."],
+    ["17-outlet.svg", "17. 콘센트", "AI 도구를 꽂는 자리. Moadm을 ‘꽂기만 하면 되는 곳’으로 보여줘요."],
+    ["18-plug-drop.svg", "18. 물방울 플러그", "둥근 물방울 몸통으로 딱딱한 기계 느낌을 덜었어요. 초보자에게 친근한 인상."],
+    ["19-plug-badge.svg", "19. 플러그 배지", "짙은 초록 앱 아이콘 안에 라임 플러그. 처음부터 아이콘으로 쓰기 좋은 형태."],
+  ];
+  const grid = document.getElementById("grid");
+  for (const [file, title, desc, oWord] of CONCEPTS) {
+    const card = document.createElement("article");
+    card.className = "card";
+    const s = SVG[file];
+    const lock = oWord
+      ? `<div class="lockup o-word"><span class="word">m</span><span class="m26">${s}</span><span class="word">adm</span></div>`
+      : `<div class="lockup"><span class="m38">${s}</span><span class="word">moadm</span></div>`;
+    card.innerHTML = `
+      <div class="hero"><span class="m128" role="img" aria-label="${title}">${s}</span></div>
+      ${lock}
+      <div class="icons">
+        <div class="tile t-dark"><span class="m40 mono">${s}</span></div>
+        <div class="tile t-lime"><span class="m40 mono">${s}</span></div>
+        <div class="tile t-white"><span class="m40">${s}</span></div>
+      </div>
+      <div class="sizes"><span class="m32">${s}</span><span class="m16">${s}</span><span>32px · 16px</span></div>
+      <h2>${title}</h2>
+      <p>${desc}</p>`;
+    grid.appendChild(card);
+  }
+</script>
+</body>
+</html>

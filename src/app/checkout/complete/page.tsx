@@ -58,11 +58,11 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
     {
       title: tool ? `${tool} 열기` : "AI 도구 열기",
       body: tool
-        ? "평소 쓰는 화면에서 새 대화를 시작해요."
-        : "아직 쓰는 도구가 없다면 Claude, Codex, Gemini 중 하나를 먼저 설치해요.",
+        ? "평소처럼 새 대화를 열어 주세요."
+        : "쓰는 도구가 없다면 Claude, Codex, Gemini 중 하나를 먼저 설치해 주세요.",
     },
-    { title: "아래 문장을 복사해서 붙여 넣기", body: "파일을 받을 필요 없어요. 이 문장 하나면 AI가 AI Kit을 알아서 받아 와요." },
-    { title: "연결 확인하기", body: "AI가 연결이 끝났다고 알려주면 준비 완료예요. 새 기능은 앞으로 자동으로 업데이트돼요." },
+    { title: "아래 문장 붙여 넣기", body: "복사한 문장을 그대로 보내면 AI가 AI Kit을 받아 와요." },
+    { title: "연결 확인", body: "AI가 연결됐다고 답하면 끝이에요. 업데이트는 자동으로 적용돼요." },
   ];
 
   return (
@@ -77,12 +77,12 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
             <p className="text-[15px] font-medium text-steel">결제 완료 · {kit.title}</p>
             <h1 className="font-display text-[34px] leading-[1.2] md:text-[46px]">7일 무료 체험이 시작됐어요</h1>
             <p className="text-[17px] leading-relaxed text-graphite">
-              {trialEnd}까지는 요금이 나가지 않아요. 그 전에 해지하면 결제되지 않아요.
+              {trialEnd}까지 무료예요. 그 전에 해지하면 요금이 청구되지 않아요.
             </p>
           </div>
         </div>
 
-        <section className="flex flex-col gap-6 bg-cap p-7 md:p-8" aria-labelledby="connect-title">
+        <section className="flex flex-col gap-6 border border-line bg-cap p-7 md:p-8" aria-labelledby="connect-title">
           <h2 id="connect-title" className="text-xl font-semibold">
             {tool ? `${tool}에 AI Kit 연결하기` : "AI 도구에 AI Kit 연결하기"}
           </h2>
@@ -107,7 +107,7 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
           </ol>
         </section>
 
-        <section className="flex flex-col gap-4 bg-cap p-7 md:p-8" aria-label="주문 내용">
+        <section className="flex flex-col gap-4 border border-line bg-cap p-7 md:p-8" aria-label="주문 내용">
           <h2 className="text-lg font-semibold">주문 내용</h2>
           <dl className="flex flex-col gap-3 text-[15px]">
             {[
@@ -132,9 +132,9 @@ export default async function CompletePage({ searchParams }: PageProps<"/checkou
             AI Kit 다시 만들기
           </ButtonLink>
           <Link href="/" className="text-[15px] font-medium text-steel hover:text-ink">
-            처음 화면으로
+            홈으로
           </Link>
-          <p className="w-full text-sm text-steel">구독 관리와 해지 화면은 곧 열려요.</p>
+          <p className="w-full text-sm text-steel">구독 변경과 해지는 곧 지원할 예정이에요.</p>
         </div>
       </main>
     </div>

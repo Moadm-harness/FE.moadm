@@ -32,9 +32,9 @@
   --color-line: #70737c38;
   --color-edge: #70737c38;
 
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-sans: var(--font-kakao-small), -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-landing: var(--font-sans);
-  --font-display: var(--font-sans);
+  --font-display: var(--font-kakao-big), var(--font-sans);
   --font-mono: var(--font-jetbrains);
 }
 
@@ -49,7 +49,7 @@ section[id] {
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
   word-break: keep-all;
@@ -57,7 +57,15 @@ body {
   letter-spacing: 0.0057em;
 }
 
-/* Display headings: Pretendard Bold with Wanted's tight title tracking. */
+/* Headlines use Kakao Big Sans (body text is Kakao Small Sans). */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-kakao-big), var(--font-kakao-small), system-ui, sans-serif;
+}
+
+/* Display headings: bold with Wanted's tight title tracking. */
 .font-display {
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -93,4 +101,32 @@ body {
   .key {
     transition: none;
   }
+}
+
+/* Hero: kit pieces drifting slowly */
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+.hero-float { animation: hero-float 7s ease-in-out infinite; }
+/* Hero circle: ring and halo slowly change shape like a liquid blob */
+@keyframes blob-morph {
+  0%, 100% { border-radius: 58% 42% 46% 54% / 52% 58% 42% 48%; transform: rotate(0deg); }
+  33% { border-radius: 44% 56% 60% 40% / 60% 42% 58% 40%; transform: rotate(40deg); }
+  66% { border-radius: 52% 48% 38% 62% / 42% 54% 46% 58%; transform: rotate(-30deg); }
+}
+.blob-morph {
+  border-radius: 50%;
+  animation: blob-morph 8s ease-in-out infinite;
+}
+/* Closing call to action: bands of names sliding sideways */
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee { animation: marquee 40s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-float,
+  .blob-morph,
+  .marquee { animation: none; }
 }

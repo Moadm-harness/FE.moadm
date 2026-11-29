@@ -1,8 +1,8 @@
-// Logged-in state for the UI.
-// shortcut: there is no auth server yet, so a successful login form stores only the email in this browser.
-// Replace with the real session (httpOnly cookie) once auth exists. Passwords are never stored.
+// Logged-in state: the JWT from POST /v1/auth/login (FE issue #1), valid 24h, no refresh token.
+// shortcut: the token lives in localStorage because the API takes a Bearer header and sets no cookie;
+// move to an httpOnly cookie if the backend adds one. Passwords and account keys are never stored.
 
-export type Session = { email: string };
+export type Session = { email: string; token: string; expiresAt: number };
 
 const KEY = "moadm.session.v1";
 const EVENT = "moadm-session";
@@ -12,8 +12,10 @@ let cache: { raw: string | null; value: Session | null } = { raw: null, value: n
 export function parseSession(raw: string | null): Session | null {
   if (!raw) return null;
   try {
-    const v: unknown = JSON.parse(raw);
-    return v && typeof v === "object" && typeof (v as Session).email === "string" ? { email: (v as Session).email } : null;
+    const v = JSON.parse(raw) as Partial<Session> | null;
+    return v && typeof v.email === "string" && typeof v.token === "string" && typeof v.expiresAt === "number"
+      ? { email: v.email, token: v.token, expiresAt: v.expiresAt }
+      : null;
   } catch {
     return null;
   }
@@ -36,8 +38,8 @@ export function subscribeSession(onChange: () => void) {
   };
 }
 
-export function signIn(email: string) {
-  localStorage.setItem(KEY, JSON.stringify({ email: email.trim() }));
+export function signIn(session: Session) {
+  localStorage.setItem(KEY, JSON.stringify(session));
   window.dispatchEvent(new Event(EVENT));
 }
 

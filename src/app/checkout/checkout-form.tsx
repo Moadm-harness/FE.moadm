@@ -7,7 +7,7 @@ import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
 
 const METHODS = ["신용·체크카드", "카카오페이", "토스페이", "네이버페이"] as const;
 
-const panel = "flex flex-col gap-5 bg-cap p-7 md:p-8";
+const panel = "flex flex-col gap-5 border border-line bg-cap p-7 md:p-8";
 const keyFocus = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink";
 
 export function CheckoutForm({
@@ -93,7 +93,7 @@ export function CheckoutForm({
                 <input type="radio" name="plan" className="sr-only" checked={plan === id} onChange={() => setPlan(id)} />
                 <span className="flex items-center justify-between">
                   <span className="text-[17px] font-semibold">{PLANS[id].name}</span>
-                  {id === "pro" && <span className="text-xs text-steel">가장 많이 골라요</span>}
+                  {id === "pro" && <span className="text-xs text-steel">인기</span>}
                 </span>
                 <span className="font-display text-[26px] leading-none">
                   {won(priceFor(id, yearly))}
@@ -125,13 +125,16 @@ export function CheckoutForm({
           {/* Card numbers are entered only inside the PG's secure window, never in our own inputs. */}
           <p className="text-[15px] text-graphite">
             {method === METHODS[0]
-              ? "카드 정보는 다음 단계에서 결제사 보안 창에 입력해요."
-              : `${method} 창에서 승인하면 바로 시작돼요.`}
+              ? "카드 정보는 다음 단계의 결제창에서 입력해요."
+              : `다음 단계에서 ${method} 결제창이 열려요.`}
           </p>
         </fieldset>
       </div>
 
-      <aside ref={summaryRef} className="flex scroll-mb-32 flex-col gap-6 bg-accent-deep p-7 text-white md:p-8 lg:sticky lg:top-6">
+      <aside
+        ref={summaryRef}
+        className="flex scroll-mb-32 flex-col gap-6 bg-[#1b5e42] p-7 text-white md:p-8 lg:sticky lg:top-6"
+      >
         <h2 className="text-lg font-semibold">주문 요약</h2>
         <dl className="flex flex-col gap-3.5 text-[15px]">
           <Row label={`${PLANS[plan].name} 플랜`} value={`${won(price)} ${unit}`} />
@@ -142,8 +145,8 @@ export function CheckoutForm({
           <span className="font-medium">오늘 결제 금액</span>
           <span className="font-display text-[40px] leading-none">₩0</span>
         </div>
-        <p className="text-sm leading-relaxed text-white/60">
-          7일 뒤부터 {unit} {won(price)}이 결제돼요. 그 전에 해지하면 요금이 나가지 않아요.
+        <p className="text-sm leading-relaxed text-white/70">
+          무료 체험이 끝나면 {unit} {won(price)}이 결제돼요. 체험 중에 해지하면 요금은 나가지 않아요.
         </p>
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input
@@ -154,7 +157,7 @@ export function CheckoutForm({
             className="mt-0.5 size-[18px] shrink-0 accent-white"
             required
           />
-          이용약관과 정기결제에 동의해요 (필수)
+          [필수] 이용약관 및 정기결제 동의
         </label>
         <Button type="submit" variant="ghost" disabled={!agreed || paying} className="w-full">
           {paying ? "처리 중…" : "7일 무료로 시작하기"}
@@ -167,7 +170,7 @@ export function CheckoutForm({
           <span className="font-display text-xl">₩0</span>
         </div>
         <Button type="button" onClick={mobilePay} className="flex-1">
-          {agreed ? "7일 무료로 시작하기" : "약관 동의하고 시작하기"}
+          {agreed ? "7일 무료로 시작하기" : "약관에 동의하고 시작하기"}
         </Button>
       </div>
     </form>
@@ -177,7 +180,7 @@ export function CheckoutForm({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <dt className="text-white/60">{label}</dt>
+      <dt className="text-white/70">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
   );

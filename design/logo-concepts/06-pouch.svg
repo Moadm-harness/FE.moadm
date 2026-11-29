@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><title>Moadm · 모아 담는 주머니</title>
+<!-- pouch with the three pieces cut out, so single-color versions keep them -->
+<path fill-rule="evenodd" d="M30 30h40c14 8 22 22 22 36 0 16-12 28-42 28S8 82 8 66c0-14 8-28 22-36zM30 64a6 6 0 1 0 12 0a6 6 0 1 0-12 0zM44 64a6 6 0 1 0 12 0a6 6 0 1 0-12 0zM58 64a6 6 0 1 0 12 0a6 6 0 1 0-12 0z" fill="#2e7d5b"/>
+<path d="M28 30c6-5 14-8 22-8s16 3 22 8" stroke="#1e3b2e" stroke-width="7" stroke-linecap="round"/>
+<circle cx="50" cy="14" r="9" fill="#d4f56b"/>
+<circle class="accent" cx="36" cy="64" r="6" fill="#2ee6a8"/><circle class="accent" cx="50" cy="64" r="6" fill="#d4f56b"/><circle class="accent" cx="64" cy="64" r="6" fill="#2ee6a8"/>
+</svg>

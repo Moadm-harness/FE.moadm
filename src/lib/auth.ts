@@ -20,15 +20,15 @@ export function validateAuth(f: AuthFields, mode: AuthMode): AuthErrors {
   const e: AuthErrors = {};
   const email = f.email.trim();
   if (!email) e.email = "이메일을 입력해 주세요.";
-  else if (!EMAIL.test(email)) e.email = "이메일 형식을 확인해 주세요. 예: name@example.com";
+  else if (!EMAIL.test(email)) e.email = "올바른 이메일 주소를 입력해 주세요.";
 
   if (!f.password) e.password = "비밀번호를 입력해 주세요.";
   else if (mode === "signup" && f.password.length < MIN_PASSWORD)
-    e.password = `비밀번호는 ${MIN_PASSWORD}자 이상으로 만들어 주세요.`;
+    e.password = `비밀번호는 ${MIN_PASSWORD}자 이상이어야 해요.`;
 
   if (mode === "signup") {
-    if (f.passwordConfirm !== f.password) e.passwordConfirm = "비밀번호가 서로 달라요.";
-    if (!f.agreed) e.agreed = "이용약관과 개인정보 처리방침에 동의해 주세요.";
+    if (f.passwordConfirm !== f.password) e.passwordConfirm = "비밀번호가 일치하지 않아요.";
+    if (!f.agreed) e.agreed = "필수 약관에 동의해 주세요.";
   }
   return e;
 }
