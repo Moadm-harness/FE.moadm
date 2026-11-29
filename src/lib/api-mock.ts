@@ -64,18 +64,19 @@ export const MOCK_PLANS: Plan[] = [
   { code: "pro", name: "Pro", products: ["ai-kit", "ai-kit-unlimited", "auto-update"], prices: prices("pro") },
 ];
 
+/** The user behind a mock access token (also used by the Safe Infra mock), or null. */
+export function mockUserId(accessToken: string) {
+  const a = load().access[accessToken];
+  return a && a.exp > Date.now() ? a.userId : null;
+}
+
 export function mockApi(token: () => Promise<string>): Api {
   const fail = async (status: number, code: string, details?: ApiErrorType["details"]): Promise<never> => {
     const { ApiError } = await import("./api");
     throw new ApiError(status, code, code, details);
   };
   // The user id behind the current access token.
-  const owner = async () => {
-    const t = await token();
-    const a = load().access[t];
-    if (!a || a.exp <= Date.now()) return fail(401, "UNAUTHORIZED");
-    return a.userId;
-  };
+  const owner = async () => mockUserId(await token()) ?? fail(401, "UNAUTHORIZED");
 
   function issueTokens(s: Store, userId: string) {
     const accessToken = `mock.at.${rand(24)}`;

@@ -4,11 +4,12 @@
 // Both take the same Bearer access token. With NEXT_PUBLIC_API_URL unset (the backend isn't deployed yet)
 // every call goes to an in-browser mock that follows the same contract, so the screens work end to end.
 // CORS (issue #2): only Authorization and Content-Type headers are sent, and no cookies.
+import { ApiError } from "./api-error";
 import { mockApi } from "./api-mock";
 import type { Interval, Plan, Subscription } from "./billing";
-import { getSessionSnapshot, signIn, signOut, type Tokens } from "./session";
+import { SAFE_INFRA_MESSAGES, createTokenManager } from "./safeinfra-core";
+import { getSessionSnapshot, signOut, updateTokens, type Tokens } from "./session";
 import type { Answers, Survey } from "./survey";
-import { createTokenKeeper, NotLoggedIn } from "./token-refresh";
 
 export type Fragment = {
   id: string;
@@ -62,36 +63,32 @@ export type Api = {
   deleteAccountKey(): Promise<void>;
 };
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public details: { questionId: string; reason: string }[] = [],
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const unauthorized = () => new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
 
-const keeper = createTokenKeeper({
+// Refresh tokens rotate on every use (API-04), so refreshes are single-flight in a tab and take turns
+// across tabs (navigator.locks). updateTokens is a no-op after logout, so a late refresh can't log back in.
+const tokens = createTokenManager({
   read: getSessionSnapshot,
-  refresh: (rt) => api.refresh(rt),
-  save: signIn,
-  clear: () => signOut("expired"),
-  now: Date.now,
+  refresh: async (rt) => {
+    const t = await api.refresh(rt);
+    return { access_token: t.accessToken, refresh_token: t.refreshToken, expires_in: t.expiresIn };
+  },
+  write: updateTokens,
+  signOut: () => signOut("expired"),
+  unauthorized,
+  lock:
+    typeof navigator !== "undefined" && navigator.locks
+      ? <T,>(fn: () => Promise<T>) => navigator.locks.request("moadm-refresh", fn) as Promise<T>
+      : undefined,
 });
 
-async function bearer() {
-  try {
-    return await keeper.accessToken();
-  } catch (e) {
-    if (e instanceof NotLoggedIn) throw unauthorized();
-    throw e;
-  }
-}
+/** A valid access token, refreshed if needed. Also used by the Safe Infra client. */
+export const accessToken = tokens.accessToken;
+export const refreshNow = tokens.refreshNow;
+const bearer = accessToken;
 
 async function call<T>(method: string, path: string, body?: unknown, auth = true, retried = false): Promise<T> {
   const headers: Record<string, string> = {};
@@ -106,7 +103,7 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
   // The access token can be revoked before it expires: refresh once and retry.
   if (res.status === 401 && auth && !retried) {
     try {
-      await keeper.refreshNow();
+      await refreshNow();
     } catch {
       throw unauthorized();
     }
@@ -172,6 +169,7 @@ export function loadSurvey() {
 }
 
 const MESSAGES: Record<string, string> = {
+  ...SAFE_INFRA_MESSAGES,
   INVALID_EMAIL: "올바른 이메일 주소를 입력해 주세요.",
   TOO_MANY_REQUESTS: "로그인 링크는 1분에 한 번 보낼 수 있어요. 잠시 후 다시 시도해 주세요.",
   MAIL_SEND_FAILED: "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.",

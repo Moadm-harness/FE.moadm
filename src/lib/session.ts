@@ -28,6 +28,12 @@ export function parseSession(raw: string | null): Session | null {
   }
 }
 
+/** Replace the tokens after a refresh, keeping the rest of the session. No session (logged out meanwhile) = no-op. */
+export function updateTokens(t: Pick<Session, "token" | "refreshToken" | "expiresAt">) {
+  const s = getSessionSnapshot();
+  if (s) signIn({ ...s, ...t });
+}
+
 /** Session fields from a token response; `now` is passed in so tests can fix the clock. */
 export function fromTokens(t: Tokens, user: { id: string; email: string }, now = Date.now()): Session {
   return { userId: user.id, email: user.email, token: t.accessToken, refreshToken: t.refreshToken, expiresAt: now + t.expiresIn * 1000 };

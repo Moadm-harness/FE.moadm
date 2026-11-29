@@ -6,8 +6,15 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const RESEND_SECONDS = 60;
 
 // Where to go after login. Only same-site paths, so ?next= can't send users to another site.
+// Control chars are refused too: URL parsing drops tab/newline, so "/\t/evil.com" would become "//evil.com".
 export function safeNext(v: unknown, fallback = "/my") {
-  return typeof v === "string" && v.startsWith("/") && !v.startsWith("//") && !v.includes("\\") ? v : fallback;
+  return typeof v === "string" &&
+    v.startsWith("/") &&
+    !v.startsWith("//") &&
+    !v.includes("\\") &&
+    !/[\u0000-\u001f\u007f]/.test(v)
+    ? v
+    : fallback;
 }
 
 /** Error text for the email field, or undefined when it can be sent. */

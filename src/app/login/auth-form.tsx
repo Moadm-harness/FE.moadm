@@ -2,12 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui";
+import { Button, inputClass } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { rememberNext, resendWait, validateEmail } from "@/lib/auth";
-
-const input =
-  "h-12 w-full border border-edge bg-white px-4 text-base outline-none transition-colors placeholder:text-steel focus:border-accent focus:ring-1 focus:ring-accent aria-[invalid=true]:border-[#ff4242]";
 
 // Magic link login (API-02): one email field. Signing up and logging in are the same step.
 export function AuthForm({ next }: { next: string }) {
@@ -145,7 +142,7 @@ export function AuthForm({ next }: { next: string }) {
             placeholder="name@example.com"
             aria-invalid={!!error}
             aria-describedby={error ? "email-error" : undefined}
-            className={input}
+            className={inputClass}
           />
           {error && (
             <p id="email-error" className="text-sm text-[#e52222]">
