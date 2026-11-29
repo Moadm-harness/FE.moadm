@@ -16,14 +16,14 @@ export function CheckoutForm({
   kitTitle,
   initialPlan,
   initialYearly = false,
-  answersQuery,
+  kitId,
   children,
 }: {
   kitTitle: string;
   initialPlan?: PlanId;
   initialYearly?: boolean;
-  /** Quiz answers as a query string, carried to the complete page. */
-  answersQuery: string;
+  /** The saved kit (POST /v1/kits), carried to the complete page. */
+  kitId: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -41,7 +41,7 @@ export function CheckoutForm({
   const unit = yearly ? "매년" : "매월";
 
   function completeUrl() {
-    const q = new URLSearchParams(answersQuery);
+    const q = new URLSearchParams({ kit: kitId });
     q.set("plan", plan);
     if (yearly) q.set("billing", "yearly");
     return `/checkout/complete?${q}`;
@@ -52,7 +52,7 @@ export function CheckoutForm({
     if (!agreed || paying) return;
     // The subscription is tied to the account (customData.user_id), so log in first and come back here.
     if (!session) {
-      const back = new URLSearchParams(answersQuery);
+      const back = new URLSearchParams({ kit: kitId });
       back.set("plan", plan);
       if (yearly) back.set("billing", "yearly"); // keep the chosen interval across the login round trip
       router.push(`/login?next=${encodeURIComponent(`/checkout?${back}`)}`);

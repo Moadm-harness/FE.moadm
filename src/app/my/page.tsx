@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site";
+import { AccountKey } from "./account-key";
 import { MyKits } from "./my-kits";
 import { Subscription } from "./subscription";
 
@@ -15,6 +16,7 @@ export default function MyPage() {
         </div>
         <Subscription />
         <MyKits />
+        <AccountKey />
       </section>
     </SiteShell>
   );

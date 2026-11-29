@@ -53,6 +53,8 @@ export type Api = {
   createKit(answers: Answers, name?: string): Promise<Kit>;
   listKits(): Promise<{ kits: KitSummary[] }>;
   getKit(kitId: string): Promise<Kit>;
+  /** At least one field. Changing answers bumps the version. */
+  updateKit(kitId: string, patch: { name?: string; answers?: Answers }): Promise<Kit>;
   deleteKit(kitId: string): Promise<void>;
   connection(kitId: string): Promise<Connection>;
   accountKey(): Promise<AccountKeyStatus>;
@@ -78,7 +80,7 @@ const keeper = createTokenKeeper({
   read: getSessionSnapshot,
   refresh: (rt) => api.refresh(rt),
   save: signIn,
-  clear: signOut,
+  clear: () => signOut("expired"),
   now: Date.now,
 });
 
@@ -113,7 +115,7 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && auth) signOut();
+    if (res.status === 401 && auth) signOut("expired");
     // Issue #2 wraps errors in {error:{...}}; issue #1 does not.
     const err = data?.error ?? data ?? {};
     throw new ApiError(res.status, err.code ?? "INTERNAL", err.message ?? "", err.details ?? []);
@@ -141,6 +143,7 @@ const httpApi: Api = {
   createKit: (answers, name) => call("POST", v1("/kits"), name ? { name, answers } : { answers }),
   listKits: () => call("GET", v1("/kits")),
   getKit: (id) => call("GET", v1(`/kits/${encodeURIComponent(id)}`)),
+  updateKit: (id, patch) => call("PUT", v1(`/kits/${encodeURIComponent(id)}`), patch),
   deleteKit: (id) => call("DELETE", v1(`/kits/${encodeURIComponent(id)}`)),
   connection: (id) => call("POST", v1(`/kits/${encodeURIComponent(id)}/connection`)),
   accountKey: () => call("GET", v1("/account/key")),

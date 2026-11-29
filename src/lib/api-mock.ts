@@ -259,6 +259,20 @@ export function mockApi(token: () => Promise<string>): Api {
     async getKit(id) {
       return publicKit((await findKit(id)).kit);
     },
+    async updateKit(id, patch) {
+      if (patch.name === undefined && patch.answers === undefined) return fail(400, "INVALID_REQUEST");
+      if (patch.name !== undefined && (patch.name.length < 1 || patch.name.length > 50)) return fail(400, "INVALID_KIT_NAME");
+      const p = patch.answers && (await preview(patch.answers));
+      const { s, me, kit } = await findKit(id);
+      if (patch.name !== undefined) kit.name = patch.name;
+      if (p && JSON.stringify(patch.answers) !== JSON.stringify(kit.answers))
+        Object.assign(kit, p, { answers: patch.answers, version: kit.version + 1 });
+      kit.updatedAt = now();
+      // Newest first, like API-06.
+      s.kits[me] = [kit, ...s.kits[me].filter((k) => k.kitId !== id)];
+      save(s);
+      return publicKit(kit);
+    },
     async deleteKit(id) {
       const { s, me } = await findKit(id);
       s.kits[me] = s.kits[me].filter((k) => k.kitId !== id);

@@ -1,40 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { useSession } from "@/components/account-links";
-import { CopyButton } from "@/components/copy-button";
+import { useEffect, useState } from "react";
+import { ConnectionPanel } from "@/components/connection-panel";
 import { ButtonLink } from "@/components/landing-ui";
-import {
-  getKitsServerSnapshot,
-  getKitsSnapshot,
-  maskToken,
-  newToken,
-  reissueToken,
-  removeKit,
-  subscribeKits,
-  writeKits,
-  type SavedKit,
-} from "@/lib/kit-store";
-import { PLANS, connectPrompt, flowQuery, optionTitle, recommendKit } from "@/lib/quiz";
+import { useRequireLogin } from "@/components/require-login";
+import { api, errorMessage, loadSurvey, type KitSummary } from "@/lib/api";
+import { flowHref } from "@/lib/kit-flow";
+import { toolLabel, type Survey } from "@/lib/survey";
 
-const noop = () => () => {};
-
+// GET /v1/kits (newest first, up to 50) with connect / re-answer / delete per kit.
 export function MyKits() {
-  const kits = useSyncExternalStore(subscribeKits, getKitsSnapshot, getKitsServerSnapshot);
-  // Storage only exists in the browser; avoid flashing the empty state before it's read.
-  const mounted = useSyncExternalStore(noop, () => true, () => false);
-  const session = useSession();
-  const router = useRouter();
-  // Only logged-in users can see their kits; send visitors to login and back here afterwards.
-  // If the session ends while here (logout), the header already navigates home, so don't redirect.
-  const hadSession = useRef(false);
+  const session = useRequireLogin();
+  const [kits, setKits] = useState<KitSummary[] | null>(null);
+  const [survey, setSurvey] = useState<Survey | null>(null);
+  const [error, setError] = useState("");
   useEffect(() => {
-    if (session) hadSession.current = true;
-    else if (mounted && !hadSession.current) router.replace("/login?next=/my");
-  }, [mounted, session, router]);
-  if (!mounted || !session) return <p className="text-mute">불러오는 중…</p>;
+    if (!session) return;
+    let live = true;
+    api.listKits().then(
+      (r) => live && setKits(r.kits),
+      (e) => live && setError(errorMessage(e)),
+    );
+    // Only for tool names; the list still shows without it.
+    loadSurvey().then((s) => live && setSurvey(s), () => {});
+    return () => {
+      live = false;
+    };
+  }, [session]);
+
+  if (error)
+    return (
+      <p role="alert" className="text-[17px]">
+        {error}
+      </p>
+    );
+  if (!kits) return <p className="text-mute">불러오는 중…</p>;
 
   if (kits.length === 0) {
     return (
@@ -54,90 +55,62 @@ export function MyKits() {
   return (
     <ul className="flex flex-col gap-6">
       {kits.map((k) => (
-        <li key={k.code}>
-          <KitCard kit={k} list={kits} />
+        <li key={k.kitId}>
+          <KitCard kit={k} survey={survey} onDeleted={() => setKits((list) => list && list.filter((x) => x.kitId !== k.kitId))} />
         </li>
       ))}
     </ul>
   );
 }
 
-function KitCard({ kit, list }: { kit: SavedKit; list: SavedKit[] }) {
-  const { title, items } = recommendKit(kit.answers);
-  const prompt = connectPrompt(kit.token);
-  const created = new Date(kit.createdAt).toLocaleDateString("ko-KR");
-  const chips = [optionTitle("tool", kit.answers.tool), optionTitle("goal", kit.answers.goal), optionTitle("level", kit.answers.level)].filter(
-    Boolean,
-  );
+function KitCard({ kit, survey, onDeleted }: { kit: KitSummary; survey: Survey | null; onDeleted: () => void }) {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState("");
+  const tool = survey ? toolLabel(survey, { [survey.toolQuestionId]: [kit.tool] }) : undefined;
+  const date = (iso: string) => new Date(iso).toLocaleDateString("ko-KR");
 
-  function reissue() {
-    const ok = window.confirm(
-      "연결 키를 재발급할까요?\n지금 연결된 AI 도구는 연결이 해제돼요. 새 연결 문장을 다시 붙여 넣어 주세요.",
-    );
-    if (ok) writeKits(reissueToken(list, kit.code, newToken()));
-  }
-
-  function remove() {
-    const ok = window.confirm(`${title}을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`);
-    if (ok) writeKits(removeKit(list, kit.code));
+  async function remove() {
+    if (!window.confirm(`${kit.name}을 삭제할까요?\n삭제하면 되돌릴 수 없어요. 연결된 AI 도구도 더 이상 받을 수 없어요.`)) return;
+    setDeleting(true);
+    setError("");
+    try {
+      await api.deleteKit(kit.kitId);
+      onDeleted();
+    } catch (e) {
+      setError(errorMessage(e));
+      setDeleting(false);
+    }
   }
 
   return (
     <article className="flex flex-col gap-6 border border-line bg-white p-7 md:p-8">
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold tracking-[-0.02em]">{title}</h2>
-          <span className="bg-surface-2 px-2.5 py-1 text-sm font-semibold text-mute">연결 대기 중</span>
-        </div>
+        <h2 className="text-2xl font-bold tracking-[-0.02em]">{kit.name}</h2>
         <p className="text-sm text-dim">
-          {created} 생성 · {PLANS[kit.plan].name} {kit.yearly ? "연간" : "월간"} · AI Kit 번호 {kit.code}
+          {date(kit.createdAt)} 생성 · {date(kit.updatedAt)} 수정 · 버전 {kit.version}
         </p>
-        <ul className="flex flex-wrap gap-2" aria-label="고른 답변">
-          {chips.map((c) => (
-            <li key={c} className="border border-line px-3 py-1 text-sm font-medium">
-              {c}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="flex flex-col gap-2.5">
-        <p className="text-sm font-semibold">구성 {items.length}가지</p>
-        <ul className="flex flex-wrap gap-2">
-          {items.map((it) => (
-            <li key={it.name} className="bg-surface-2 px-2.5 py-1 text-sm" title={it.desc}>
-              {it.name}
-            </li>
-          ))}
+        <ul className="flex flex-wrap gap-2" aria-label="AI Kit 정보">
+          {tool && <li className="border border-line px-3 py-1 text-sm font-medium">{tool}</li>}
+          <li className="border border-line px-3 py-1 text-sm font-medium">구성 {kit.fragmentCount}가지</li>
         </ul>
       </div>
 
       <div className="flex flex-col gap-3 border-t border-line pt-6">
         <p className="text-sm font-semibold">연결 문장</p>
-        <div className="flex flex-col gap-3 border border-line bg-bg-alt p-4 sm:flex-row sm:items-center">
-          <p className="min-w-0 flex-1 text-[15px] leading-relaxed break-all select-all">{prompt}</p>
-          <CopyButton text={prompt} />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-mute">
-            연결 키 <span className="font-mono">{maskToken(kit.token)}</span>
-          </p>
-          <button type="button" onClick={reissue} className="text-sm font-semibold text-accent underline underline-offset-4">
-            키 재발급
-          </button>
-        </div>
-        <p className="text-sm text-dim">연결 상태와 업데이트 내역은 곧 여기에서 확인할 수 있어요.</p>
+        <ConnectionPanel kitId={kit.kitId} />
       </div>
 
+      {error && (
+        <p role="alert" className="text-sm font-medium text-[#e52222]">
+          {error}
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-        <Link
-          href={`/start?${flowQuery(kit.answers, kit.plan, 0)}`}
-          className="text-[15px] font-semibold text-ink underline underline-offset-4"
-        >
-          다시 만들기
+        <Link href={flowHref("/start", {}, { kit: kit.kitId })} className="text-[15px] font-semibold text-ink underline underline-offset-4">
+          다시 답하기
         </Link>
-        <button type="button" onClick={remove} className="text-[15px] font-semibold text-[#e52222]">
-          삭제
+        <button type="button" onClick={remove} disabled={deleting} className="text-[15px] font-semibold text-[#e52222] disabled:opacity-50">
+          {deleting ? "삭제 중…" : "삭제"}
         </button>
       </div>
     </article>
