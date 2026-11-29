@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/landing-ui";
-import { getSessionServerSnapshot, getSessionSnapshot, signOut, subscribeSession } from "@/lib/session";
+import { logOut } from "@/lib/api";
+import { getSessionServerSnapshot, getSessionSnapshot, subscribeSession } from "@/lib/session";
 
 /** Current session in client components (null when logged out, and during server render). */
 export function useSession() {
@@ -32,7 +33,7 @@ export function AccountLinks() {
       <button
         type="button"
         onClick={() => {
-          signOut();
+          logOut();
           router.push("/");
         }}
         className="shrink-0 text-[15px] font-medium text-mute hover:text-ink"

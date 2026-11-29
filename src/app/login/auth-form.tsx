@@ -1,32 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, inputClass } from "@/components/ui";
-import { errorMessage } from "@/lib/api";
-import { rememberNext, safeInfra, usingSafeInfraMock } from "@/lib/safeinfra";
-import { validateEmail } from "@/lib/safeinfra-core";
-import { mockLastLink } from "@/lib/safeinfra-mock";
+import { ApiError, api, errorMessage } from "@/lib/api";
+import { rememberNext, resendWait, validateEmail } from "@/lib/auth";
 
-// API-01: the server mails a one-time link to /auth/verify. The same link signs up a new email.
+// Magic link login (API-02): one email field. Signing up and logging in are the same step.
 export function AuthForm({ next }: { next: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string>();
   const [notice, setNotice] = useState("");
-  const [sentTo, setSentTo] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mockLink, setMockLink] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [devLink, setDevLink] = useState<string>();
+  const [now, setNow] = useState(() => Date.now());
+  const wait = resendWait(sentAt, now);
 
-  async function send(email: string) {
+  // Ticks only while the resend countdown runs.
+  useEffect(() => {
+    if (sentAt === null || resendWait(sentAt, Date.now()) === 0) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [sentAt, now]);
+
+  async function send(raw: string) {
+    const err = validateEmail(raw);
+    setError(err);
+    if (err) {
+      inputRef.current?.focus();
+      setNotice("");
+      return;
+    }
+    const email = raw.trim();
     setBusy(true);
     setNotice("");
     try {
       rememberNext(next);
-      await safeInfra.requestLoginLink(email);
+      const r = await api.requestMagicLink(email);
       setSentTo(email);
-      if (usingSafeInfraMock) setMockLink(mockLastLink());
-    } catch (err) {
-      setNotice(errorMessage(err));
+      setSentAt(Date.now());
+      setNow(Date.now());
+      setDevLink(r && r.devLink ? r.devLink : undefined);
+    } catch (e) {
+      // 429: a link was already sent in the last minute; start the countdown so the user waits.
+      if (e instanceof ApiError && e.code === "TOO_MANY_REQUESTS") {
+        setSentAt(Date.now());
+        setNow(Date.now());
+      }
+      setNotice(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -34,54 +57,48 @@ export function AuthForm({ next }: { next: string }) {
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
-    const err = validateEmail(email) ?? "";
-    setError(err);
-    if (err) {
-      inputRef.current?.focus();
-      return;
-    }
-    send(email);
+    send(String(new FormData(e.currentTarget).get("email") ?? ""));
+  }
+
+  function social(name: string) {
+    // shortcut: OAuth (Kakao, Google) is not connected yet.
+    setNotice(`${name} 로그인은 준비 중이에요.`);
   }
 
   if (sentTo) {
     return (
-      <div className="flex flex-col gap-5">
-        <div role="status" className="flex flex-col gap-2 border border-edge bg-white p-5">
-          <p className="text-lg font-semibold">메일을 확인해 주세요</p>
-          <p className="text-[15px] text-graphite">
-            <span className="font-semibold text-ink">{sentTo}</span>(으)로 로그인 링크를 보냈어요. 링크는 한 번만 쓸 수 있어요.
+      <div className="flex flex-col gap-6">
+        <div role="status" className="flex flex-col gap-2 border border-edge bg-white p-5 text-[15px]">
+          <p className="text-[17px] font-semibold">메일을 보냈어요</p>
+          <p className="text-graphite">
+            <span className="font-semibold text-ink">{sentTo}</span>로 보낸 링크를 눌러 로그인해 주세요. 링크는 15분 동안 한 번만 쓸 수 있어요.
           </p>
+          {devLink && (
+            // Mock backend only: there is no mail server, so show the link it would have sent.
+            <p className="text-sm text-steel">
+              개발용 mock:{" "}
+              <Link href={devLink} className="font-semibold text-accent underline underline-offset-4">
+                메일 대신 이 링크로 로그인
+              </Link>
+            </p>
+          )}
         </div>
-        {mockLink && (
-          <p className="border border-dashed border-edge p-4 text-sm text-graphite">
-            개발용 mock 서버예요. 메일 대신{" "}
-            <Link href={mockLink} className="font-semibold text-accent underline underline-offset-4">
-              이 링크
-            </Link>
-            로 로그인하세요.
-          </p>
-        )}
-        {notice && (
-          <p role="alert" className="text-sm text-[#e52222]">
-            {notice}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => send(sentTo)}>
-            링크 다시 보내기
+        {notice && <p className="text-[15px] text-[#e52222]">{notice}</p>}
+        <div className="flex flex-col gap-3">
+          <Button type="button" variant="ghost" disabled={busy || wait > 0} onClick={() => send(sentTo)} className="w-full">
+            {wait > 0 ? `${wait}초 후 다시 보낼 수 있어요` : "메일 다시 보내기"}
           </Button>
-          <Button
+          <button
             type="button"
-            variant="ghost"
             onClick={() => {
-              setSentTo("");
-              setMockLink(null);
+              setSentTo(null);
+              setSentAt(null); // the 60s limit is per email, so a new address can send right away
               setNotice("");
             }}
+            className="text-[15px] font-medium text-steel underline underline-offset-4 hover:text-ink"
           >
-            다른 이메일 입력
-          </Button>
+            다른 이메일로 받기
+          </button>
         </div>
       </div>
     );
@@ -89,6 +106,29 @@ export function AuthForm({ next }: { next: string }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={() => social("카카오")}
+          className="flex h-12 items-center justify-center gap-2 bg-[#FEE500] text-base font-semibold text-black/85 hover:brightness-95"
+        >
+          카카오로 계속하기
+        </button>
+        <button
+          type="button"
+          onClick={() => social("Google")}
+          className="flex h-12 items-center justify-center gap-2 border border-edge bg-white text-base font-semibold hover:bg-paper"
+        >
+          Google로 계속하기
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3 text-sm text-steel" aria-hidden>
+        <span className="h-px flex-1 bg-edge" />
+        또는
+        <span className="h-px flex-1 bg-edge" />
+      </div>
+
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <label htmlFor="email" className="text-sm font-semibold">
@@ -102,22 +142,19 @@ export function AuthForm({ next }: { next: string }) {
             autoComplete="email"
             placeholder="name@example.com"
             aria-invalid={!!error}
-            aria-describedby={error ? "email-error" : "email-hint"}
+            aria-describedby={error ? "email-error" : undefined}
             className={inputClass}
           />
-          {error ? (
+          {error && (
             <p id="email-error" className="text-sm text-[#e52222]">
               {error}
             </p>
-          ) : (
-            <p id="email-hint" className="text-sm text-steel">
-              처음이면 이 링크로 바로 가입돼요.
-            </p>
           )}
         </div>
-        <Button type="submit" disabled={busy} className="w-full">
-          {busy ? "보내는 중…" : "로그인 링크 받기"}
+        <Button type="submit" disabled={busy || wait > 0} className="w-full">
+          {busy ? "보내는 중…" : wait > 0 ? `${wait}초 후 다시 보낼 수 있어요` : "이메일로 로그인 링크 받기"}
         </Button>
+        <p className="text-sm text-steel">계속하면 이용약관 및 개인정보 처리방침에 동의하는 것으로 봐요.</p>
       </form>
 
       {notice && (
