@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { Wordmark } from "./wordmark";
 
 export function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-1.5 text-xl font-bold tracking-[-0.02em]">
-      <span className="h-5 w-[3px] bg-accent" aria-hidden />
-      Moadm
+    <Link href="/" className="flex items-center" aria-label="Moadm 홈">
+      <Wordmark className="h-6 w-auto" />
     </Link>
   );
 }
