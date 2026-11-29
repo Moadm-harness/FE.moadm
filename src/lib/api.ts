@@ -61,7 +61,7 @@ const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 function token() {
   const s = getSessionSnapshot();
   if (!s || s.expiresAt <= Date.now()) {
-    if (s) signOut(); // 24h JWT without refresh: an expired one means logging in again
+    if (s) signOut("expired"); // 24h JWT without refresh: an expired one means logging in again
     throw new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
   }
   return s.token;
@@ -80,7 +80,7 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && auth) signOut();
+    if (res.status === 401 && auth) signOut("expired");
     throw new ApiError(res.status, data.code ?? "INTERNAL_ERROR", data.message ?? "", data.details ?? []);
   }
   return data as T;

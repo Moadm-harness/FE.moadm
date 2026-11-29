@@ -157,7 +157,8 @@ export function mockApi(token: () => string): Api {
       const p = patch.answers && (await preview(patch.answers));
       const { s, kit } = await findKit(id);
       if (patch.name !== undefined) kit.name = patch.name;
-      if (p) Object.assign(kit, p, { answers: patch.answers, version: kit.version + 1 });
+      if (p && JSON.stringify(patch.answers) !== JSON.stringify(kit.answers))
+        Object.assign(kit, p, { answers: patch.answers, version: kit.version + 1 });
       kit.updatedAt = now();
       // Newest first, like API-06.
       s.kits[owner()] = [kit, ...s.kits[owner()].filter((k) => k.kitId !== id)];

@@ -20,13 +20,15 @@ export function KitResult({ sp }: { sp: SearchParams }) {
   const [survey, setSurvey] = useState<Survey | null>(null);
   const [kit, setKit] = useState<Kit | null>(null);
   const [error, setError] = useState("");
-  // One id per visit: StrictMode's second effect run reuses the in-flight save instead of saving twice.
+  // Save key = this visit + URL: StrictMode's second effect run reuses the in-flight save,
+  // while a new set of answers in a kept-alive instance still saves.
   const [visit] = useState(() => Math.random().toString(36).slice(2));
   const spKey = JSON.stringify(sp);
 
   useEffect(() => {
     if (!session) return;
     let live = true;
+    setError("");
     (async () => {
       const s = survey ?? (await loadSurvey());
       if (!live) return;
@@ -43,8 +45,8 @@ export function KitResult({ sp }: { sp: SearchParams }) {
         }
         const k =
           act.type === "create"
-            ? await once(`create:${visit}`, () => api.createKit(act.answers))
-            : await once(`update:${visit}`, () => api.updateKit(act.kitId, { answers: act.answers }));
+            ? await once(`create:${visit}:${spKey}`, () => api.createKit(act.answers))
+            : await once(`update:${visit}:${spKey}`, () => api.updateKit(act.kitId, { answers: act.answers }));
         if (!live) return;
         setKit(k);
         router.replace(plainUrl(k.kitId));
