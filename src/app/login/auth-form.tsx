@@ -1,18 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, inputClass } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
-import { rememberNext, resendWait, validateEmail } from "@/lib/auth";
+import { rememberNext, resendWait, takeNext, validateEmail, validatePassword } from "@/lib/auth";
+import { fromTokens, signIn } from "@/lib/session";
 
-// Magic link login (API-02): one email field. Signing up and logging in are the same step.
+type Mode = "login" | "signup";
+type FieldErrors = { email?: string; password?: string };
+
+// Email + password login and sign-up. A new account must open the mailed link before it can log in.
 export function AuthForm({ next }: { next: string }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string>();
+  const router = useRouter();
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<Mode>("login");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  // Set after a sign-up, or when a login is refused because the email is not verified yet.
+  const [pending, setPending] = useState<{ email: string; reason: "signup" | "login" } | null>(null);
+  const [mailFailed, setMailFailed] = useState(false);
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [devLink, setDevLink] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
@@ -25,39 +35,74 @@ export function AuthForm({ next }: { next: string }) {
     return () => clearInterval(id);
   }, [sentAt, now]);
 
-  async function send(raw: string) {
-    const err = validateEmail(raw);
-    setError(err);
-    if (err) {
-      inputRef.current?.focus();
-      setNotice("");
+  function switchMode(m: Mode) {
+    setMode(m);
+    setErrors({});
+    setNotice("");
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const email = String(fd.get("email") ?? "").trim();
+    const password = String(fd.get("password") ?? "");
+    const found: FieldErrors = { email: validateEmail(email) };
+    // A login only needs a non-empty password: an old or odd password must still reach the server.
+    found.password = mode === "signup" ? validatePassword(password) : password ? undefined : "비밀번호를 입력해 주세요.";
+    setErrors(found);
+    setNotice("");
+    if (found.email || found.password) {
+      (found.email ? emailRef : passwordRef).current?.focus();
       return;
     }
-    const email = raw.trim();
     setBusy(true);
-    setNotice("");
     try {
-      rememberNext(next);
-      const r = await api.requestMagicLink(email);
-      setSentTo(email);
-      setSentAt(Date.now());
-      setNow(Date.now());
-      setDevLink(r && r.devLink ? r.devLink : undefined);
-    } catch (e) {
-      // 429: a link was already sent in the last minute; start the countdown so the user waits.
-      if (e instanceof ApiError && e.code === "TOO_MANY_REQUESTS") {
+      if (mode === "signup") {
+        // The link opens in a new tab and the user logs in afterwards, so keep `next` until then.
+        rememberNext(next);
+        const r = await api.signup(email, password);
+        setMailFailed(!r.verificationEmailSent);
+        setDevLink(r.devLink);
         setSentAt(Date.now());
         setNow(Date.now());
+        setPending({ email: r.email, reason: "signup" });
+      } else {
+        const r = await api.login(email, password);
+        signIn(fromTokens(r, r.user));
+        const stored = takeNext();
+        router.replace(next !== "/my" ? next : stored);
       }
-      setNotice(errorMessage(e));
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "EMAIL_NOT_VERIFIED") {
+        setMailFailed(false);
+        setDevLink(undefined);
+        setPending({ email: email.toLowerCase(), reason: "login" });
+      } else if (err instanceof ApiError && err.code === "EMAIL_ALREADY_EXISTS") {
+        setNotice(errorMessage(err));
+        setMode("login");
+      } else {
+        setNotice(errorMessage(err));
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    send(String(new FormData(e.currentTarget).get("email") ?? ""));
+  async function resend(email: string) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const r = await api.resendVerification(email);
+      setMailFailed(false);
+      setDevLink(r && r.devLink ? r.devLink : undefined);
+      // The server answers 202 even when it mailed nothing, and mails the same account once a minute.
+      setSentAt(Date.now());
+      setNow(Date.now());
+    } catch (err) {
+      setNotice(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function social(name: string) {
@@ -65,47 +110,73 @@ export function AuthForm({ next }: { next: string }) {
     setNotice(`${name} 로그인은 준비 중이에요.`);
   }
 
-  if (sentTo) {
+  if (pending) {
     return (
       <div className="flex flex-col gap-6">
         <div role="status" className="flex flex-col gap-2 border border-edge bg-white p-5 text-[15px]">
-          <p className="text-[17px] font-semibold">메일을 보냈어요</p>
+          <p className="text-[17px] font-semibold">
+            {pending.reason === "login" ? "이메일 인증이 아직이에요" : mailFailed ? "메일을 보내지 못했어요" : "인증 메일을 보냈어요"}
+          </p>
           <p className="text-graphite">
-            <span className="font-semibold text-ink">{sentTo}</span>로 보낸 링크를 눌러 로그인해 주세요. 링크는 15분 동안 한 번만 쓸 수 있어요.
+            {mailFailed ? (
+              <>아래 버튼으로 다시 보내 주세요. </>
+            ) : (
+              <>
+                <span className="font-semibold text-ink">{pending.email}</span>로 보낸 링크를 열면 가입이 끝나요. 링크는 24시간 동안 한 번만 쓸 수 있어요.{" "}
+              </>
+            )}
+            인증한 뒤에 로그인해 주세요.
           </p>
           {devLink && (
             // Mock backend only: there is no mail server, so show the link it would have sent.
             <p className="text-sm text-steel">
               개발용 mock:{" "}
               <Link href={devLink} className="font-semibold text-accent underline underline-offset-4">
-                메일 대신 이 링크로 로그인
+                메일 대신 이 링크로 인증
               </Link>
             </p>
           )}
         </div>
         {notice && <p className="text-[15px] text-[#e52222]">{notice}</p>}
         <div className="flex flex-col gap-3">
-          <Button type="button" variant="ghost" disabled={busy || wait > 0} onClick={() => send(sentTo)} className="w-full">
+          <Button type="button" variant="ghost" disabled={busy || wait > 0} onClick={() => resend(pending.email)} className="w-full">
             {wait > 0 ? `${wait}초 후 다시 보낼 수 있어요` : "메일 다시 보내기"}
           </Button>
           <button
             type="button"
             onClick={() => {
-              setSentTo(null);
-              setSentAt(null); // the 60s limit is per email, so a new address can send right away
+              setPending(null);
+              setSentAt(null);
               setNotice("");
+              setMode("login");
             }}
             className="text-[15px] font-medium text-steel underline underline-offset-4 hover:text-ink"
           >
-            다른 이메일로 받기
+            로그인으로 돌아가기
           </button>
         </div>
       </div>
     );
   }
 
+  const signup = mode === "signup";
   return (
     <div className="flex flex-col gap-6">
+      <div role="tablist" aria-label="로그인 또는 회원가입" className="grid grid-cols-2 border border-edge text-[15px] font-semibold">
+        {(["login", "signup"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => switchMode(m)}
+            className={`h-11 ${mode === m ? "bg-ink text-white" : "bg-white text-graphite hover:bg-paper"}`}
+          >
+            {m === "login" ? "로그인" : "회원가입"}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-col gap-3">
         <button
           type="button"
@@ -135,26 +206,47 @@ export function AuthForm({ next }: { next: string }) {
             이메일
           </label>
           <input
-            ref={inputRef}
+            ref={emailRef}
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             placeholder="name@example.com"
-            aria-invalid={!!error}
-            aria-describedby={error ? "email-error" : undefined}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "email-error" : undefined}
             className={inputClass}
           />
-          {error && (
+          {errors.email && (
             <p id="email-error" className="text-sm text-[#e52222]">
-              {error}
+              {errors.email}
             </p>
           )}
         </div>
-        <Button type="submit" disabled={busy || wait > 0} className="w-full">
-          {busy ? "보내는 중…" : wait > 0 ? `${wait}초 후 다시 보낼 수 있어요` : "이메일로 로그인 링크 받기"}
+        <div className="flex flex-col gap-2">
+          <label htmlFor="password" className="text-sm font-semibold">
+            비밀번호
+          </label>
+          <input
+            ref={passwordRef}
+            id="password"
+            name="password"
+            type="password"
+            autoComplete={signup ? "new-password" : "current-password"}
+            placeholder={signup ? "8자 이상" : undefined}
+            aria-invalid={!!errors.password}
+            aria-describedby={errors.password ? "password-error" : undefined}
+            className={inputClass}
+          />
+          {errors.password && (
+            <p id="password-error" className="text-sm text-[#e52222]">
+              {errors.password}
+            </p>
+          )}
+        </div>
+        <Button type="submit" disabled={busy} className="w-full">
+          {busy ? (signup ? "가입하는 중…" : "로그인하는 중…") : signup ? "회원가입" : "로그인"}
         </Button>
-        <p className="text-sm text-steel">계속하면 이용약관 및 개인정보 처리방침에 동의하는 것으로 봐요.</p>
+        {signup && <p className="text-sm text-steel">가입하면 메일로 인증 링크를 보내 드려요. 계속하면 이용약관 및 개인정보 처리방침에 동의하는 것으로 봐요.</p>}
       </form>
 
       {notice && (

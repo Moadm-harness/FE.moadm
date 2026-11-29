@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="flex flex-col gap-3">
           <h1 className="font-display text-[32px] leading-tight md:text-[40px]">로그인</h1>
           <p className="text-[17px] text-graphite">
-            이메일로 로그인 링크를 보내 드려요. 처음이면 자동으로 가입돼요.
+            이메일과 비밀번호로 로그인해요. 처음이면 회원가입을 눌러 주세요.
           </p>
         </div>
         <AuthForm next={next} />
