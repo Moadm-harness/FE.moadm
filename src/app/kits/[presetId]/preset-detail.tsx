@@ -96,7 +96,7 @@ export function PresetDetail({ presetId }: { presetId: string }) {
         }
       }
     } catch (e) {
-      setMessage(e instanceof CheckoutUnavailable ? "결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요." : errorMessage(e));
+      setMessage(errorMessage(e instanceof CheckoutUnavailable ? new ApiError(0, "PAYMENT_ERROR", "") : e));
     } finally {
       setBusy(false);
     }

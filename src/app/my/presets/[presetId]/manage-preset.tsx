@@ -58,10 +58,11 @@ export function ManagePreset({ presetId }: { presetId: string }) {
       </div>
     );
 
-  // key: reset the form state to the server copy after each save.
+  // key: reset the form to the server copy when the basic info changes (not when only a new version is added).
+  const infoKey = JSON.stringify([preset.title, preset.description, preset.priceKrw, preset.listed]);
   return (
     <div className="flex flex-col gap-8">
-      <EditForm key={preset.updatedAt} preset={preset} onSaved={setPreset} />
+      <EditForm key={infoKey} preset={preset} onSaved={setPreset} />
       <NewVersion preset={preset} onSaved={setPreset} />
       <DeletePreset preset={preset} />
     </div>

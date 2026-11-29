@@ -60,12 +60,16 @@ export async function openCheckout(transactionId: string): Promise<"completed" |
     throw new CheckoutUnavailable("NEXT_PUBLIC_PADDLE_CLIENT_TOKEN is not set");
   }
   const paddle = await loadPaddle(CLIENT_TOKEN);
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     // Resolve on completion right away (Paddle keeps its success screen open), so polling starts sooner.
     onEvent = (e) => {
       if (e.name === "checkout.completed" || e.name === "checkout.closed") {
         onEvent = null;
         resolve(e.name === "checkout.completed" ? "completed" : "closed");
+      } else if (e.name === "checkout.error") {
+        // Without this the caller waits forever if Paddle fails before showing its window.
+        onEvent = null;
+        reject(new CheckoutUnavailable("Paddle checkout error"));
       }
     };
     paddle.Checkout.open({ transactionId });
