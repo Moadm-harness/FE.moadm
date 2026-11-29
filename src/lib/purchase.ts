@@ -56,7 +56,9 @@ export const PRESET_MESSAGES: Record<string, string> = {
   INVALID_PRESET_FILE: "zip 파일을 읽을 수 없어요. 파일을 확인해 주세요.",
   INVALID_REPOSITORY: "저장소를 가져오지 못했어요. 공개 GitHub 저장소인지 확인해 주세요.",
   UNSUPPORTED_SOURCE_TYPE: "지원하지 않는 업로드 방식이에요.",
-  UPSTREAM_ERROR: "GitHub에서 저장소를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  // Shared with Safe Infra (AWS/GCP key checks), so it names no single service.
+  UPSTREAM_ERROR: "외부 서비스(GitHub, AWS, GCP)에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  PAYMENT_DISABLED: "지금은 결제를 사용할 수 없어요.",
   VERSION_PENDING: "심사 중인 버전이 있어요. 심사가 끝난 뒤 새 버전을 올려 주세요.",
   OWN_PRESET: "내가 올린 프리셋은 구매할 수 없어요.",
   ALREADY_PURCHASED: "이미 구매한 프리셋이에요.",

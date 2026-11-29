@@ -4,7 +4,7 @@
 // New versions are approved immediately, because the operator review screen (API-11~14)
 // is out of scope for this FE work; the real server keeps them "pending" until an operator approves.
 import type { Api, MarketPreset, MyPreset, PresetVersion } from "./api";
-import { MAX_PRICE_KRW, MAX_ZIP_BYTES } from "./preset-form";
+import { MAX_PRICE_KRW, MAX_ZIP_BYTES, MIN_PAID_PRICE_KRW } from "./preset-form";
 import type { Purchase } from "./purchase";
 
 type PresetApi = Pick<
@@ -111,6 +111,8 @@ export function mockPresetApi(owner: () => Promise<string>, fail: (status: numbe
     return { s, p };
   }
 
+  // API-03/04: free, or Paddle's KRW minimum and up.
+  const validPrice = (n: number) => Number.isInteger(n) && (n === 0 || (n >= MIN_PAID_PRICE_KRW && n <= MAX_PRICE_KRW));
   const text = (v: FormDataEntryValue | null, max: number) => {
     const t = typeof v === "string" ? v.trim() : "";
     return t.length >= 1 && t.length <= max ? t : null;
@@ -133,7 +135,7 @@ export function mockPresetApi(owner: () => Promise<string>, fail: (status: numbe
       const title = text(form.get("title"), 100);
       const description = text(form.get("description"), 5000);
       const price = Number(form.get("priceKrw"));
-      if (!title || !description || !Number.isInteger(price) || price < 0 || price > MAX_PRICE_KRW) return fail(400, "INVALID_REQUEST");
+      if (!title || !description || !validPrice(price)) return fail(400, "INVALID_REQUEST");
       const presetId = `pre_${rand(10)}`;
       const version = await newVersion(form, presetId);
       const t = now();
@@ -158,6 +160,7 @@ export function mockPresetApi(owner: () => Promise<string>, fail: (status: numbe
     async updatePreset(id, patch) {
       const { s, p } = await mine(id);
       if (!Object.keys(patch).length) return fail(400, "INVALID_REQUEST");
+      if (patch.priceKrw !== undefined && !validPrice(patch.priceKrw)) return fail(400, "INVALID_REQUEST");
       Object.assign(p, patch, { updatedAt: now() });
       save(s);
       return toMine(p);

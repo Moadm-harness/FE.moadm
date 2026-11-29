@@ -24,12 +24,23 @@ test("EC-05 title 1~100 and description 1~5000 characters (trimmed)", () => {
   assert.ok(validatePresetForm({ ...ok, description: "a".repeat(5001) }).description);
 });
 
-test("EC-05 price is a whole number in 0..100,000,000", () => {
+test("EC-05 price is 0 or a whole number in 980..100,000,000", () => {
   assert.equal(parsePrice("0"), 0);
+  assert.equal(parsePrice("980"), 980);
   assert.equal(parsePrice("12,000"), 12000);
   assert.equal(parsePrice("100000000"), 100_000_000);
-  for (const bad of ["", "-1", "1.5", "100000001", "abc"]) assert.equal(parsePrice(bad), null, bad);
+  for (const bad of ["", "-1", "1.5", "1", "979", "100000001", "abc"]) assert.equal(parsePrice(bad), null, bad);
   assert.ok(validatePresetForm({ ...ok, price: "1.5" }).price);
+  assert.ok(validatePresetForm({ ...ok, price: "500" }).price);
+  assert.equal(validatePresetForm({ ...ok, price: "980" }).price, undefined);
+});
+
+test("EC-05 a price saved below 980 stays editable while the price field is untouched", () => {
+  const before = { title: "A", description: "B", priceKrw: 500, listed: true };
+  const same = { title: "A", description: "B", price: "500", listed: true };
+  assert.deepEqual(buildPresetPatch(before, { ...same, title: "A2" }), { errors: {}, patch: { title: "A2" } });
+  assert.ok(buildPresetPatch(before, { ...same, price: "600" }).errors.price);
+  assert.deepEqual(buildPresetPatch(before, { ...same, price: "980" }).patch, { priceKrw: 980 });
 });
 
 test("EC-05 zip source: file required, .zip only, 50MB max", () => {

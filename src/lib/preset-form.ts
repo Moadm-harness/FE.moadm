@@ -3,6 +3,10 @@
 
 export const MAX_ZIP_BYTES = 50 * 1024 * 1024;
 export const MAX_PRICE_KRW = 100_000_000;
+// Paddle's smallest KRW charge: the server rejects 1..979 (issue #4, BE PR #12), so free (0) or >= 980.
+export const MIN_PAID_PRICE_KRW = 980;
+export const PRICE_ERROR = `가격은 0원(무료) 또는 ${MIN_PAID_PRICE_KRW}원 이상 100,000,000원 이하의 정수로 입력해 주세요.`;
+export const PRICE_HINT = `0원(무료) 또는 ${MIN_PAID_PRICE_KRW}원 이상`;
 const GITHUB_REPO = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+?(\.git)?\/?$/;
 
 export type SourceType = "zip" | "git";
@@ -20,12 +24,12 @@ function descriptionError(v: string) {
   return n < 1 || n > 5000 ? "설명은 1~5000자로 입력해 주세요." : undefined;
 }
 
-/** Price input → integer KRW, or null when it isn't a whole number in 0..100,000,000. */
+/** Price input → integer KRW, or null unless it is 0 or a whole number in 980..100,000,000. */
 export function parsePrice(v: string): number | null {
   const s = v.replace(/,/g, "").trim();
   if (!/^\d+$/.test(s)) return null;
   const n = Number(s);
-  return n <= MAX_PRICE_KRW ? n : null;
+  return n === 0 || (n >= MIN_PAID_PRICE_KRW && n <= MAX_PRICE_KRW) ? n : null;
 }
 
 export function validateSource(f: SourceFields): PresetErrors {
@@ -46,7 +50,7 @@ export function validatePresetForm(f: PresetFields): PresetErrors {
   if (t) e.title = t;
   const d = descriptionError(f.description);
   if (d) e.description = d;
-  if (parsePrice(f.price) === null) e.price = "가격은 0~100,000,000원 사이의 정수로 입력해 주세요.";
+  if (parsePrice(f.price) === null) e.price = PRICE_ERROR;
   return e;
 }
 
@@ -66,8 +70,10 @@ export function buildPresetPatch(
   if (t) errors.title = t;
   const d = descriptionError(f.description);
   if (d) errors.description = d;
-  const price = parsePrice(f.price);
-  if (price === null) errors.price = "가격은 0~100,000,000원 사이의 정수로 입력해 주세요.";
+  // A price saved before the 980 minimum existed stays editable as long as the price field is left alone.
+  const untouched = f.price.replace(/,/g, "").trim() === String(before.priceKrw);
+  const price = untouched ? before.priceKrw : parsePrice(f.price);
+  if (price === null) errors.price = PRICE_ERROR;
   if (Object.keys(errors).length) return { errors, patch: null };
 
   const patch: PresetPatch = {};
