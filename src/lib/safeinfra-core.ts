@@ -47,6 +47,8 @@ export type TokenDeps = {
   write(t: StoredTokens): void;
   signOut(): void;
   unauthorized(): Error;
+  /** Runs fn exclusively across tabs (navigator.locks in the browser). */
+  lock?: <T>(fn: () => Promise<T>) => Promise<T>;
   now?: () => number;
 };
 
@@ -57,7 +59,7 @@ const is401 = (e: unknown) => (e as { status?: number } | null)?.status === 401;
 
 /**
  * Access token with refresh. Refresh tokens rotate on every use and the server rejects a reused one,
- * so all callers share one in-flight refresh (single-flight).
+ * so all callers in a tab share one in-flight refresh (single-flight) and tabs take turns via d.lock.
  */
 export function createTokenManager(d: TokenDeps) {
   const now = d.now ?? Date.now;
@@ -65,28 +67,31 @@ export function createTokenManager(d: TokenDeps) {
 
   function refreshNow(): Promise<string> {
     if (inflight) return inflight;
-    const s = d.read();
-    if (!s) return Promise.reject(d.unauthorized());
-    inflight = d
-      .refresh(s.refreshToken)
-      .then(
-        (t) => {
-          d.write({ token: t.access_token, refreshToken: t.refresh_token, expiresAt: now() + t.expires_in * 1000 });
-          return t.access_token;
-        },
-        (e) => {
-          if (is401(e)) {
-            // Another tab may have used the same refresh token first and saved the rotated one.
-            const cur = d.read();
-            if (cur && cur.refreshToken !== s.refreshToken) return cur.token;
-            d.signOut();
-          }
-          throw e;
-        },
-      )
-      .finally(() => {
-        inflight = null;
-      });
+    const seen = d.read();
+    if (!seen) return Promise.reject(d.unauthorized());
+    const lock = d.lock ?? (<T>(fn: () => Promise<T>) => fn());
+    inflight = lock(async () => {
+      // Waiting for the lock, another tab may have rotated the token already; use its result.
+      const s = d.read();
+      if (!s) throw d.unauthorized();
+      if (s.refreshToken !== seen.refreshToken) return s.token;
+      let t: Tokens;
+      try {
+        t = await d.refresh(s.refreshToken);
+      } catch (e) {
+        if (is401(e)) {
+          // Without a cross-tab lock another tab can still win the race and save first.
+          const cur = d.read();
+          if (cur && cur.refreshToken !== s.refreshToken) return cur.token;
+          d.signOut();
+        }
+        throw e;
+      }
+      d.write({ token: t.access_token, refreshToken: t.refresh_token, expiresAt: now() + t.expires_in * 1000 });
+      return t.access_token;
+    }).finally(() => {
+      inflight = null;
+    });
     return inflight;
   }
 

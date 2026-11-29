@@ -173,3 +173,45 @@ test("EC-04 next path with control characters is refused (no open redirect)", ()
   assert.equal(safeNext("/\n/evil.example"), "/my");
   assert.equal(safeNext("/oauth/consent?request_id=r1"), "/oauth/consent?request_id=r1");
 });
+
+test("AC-03 two tabs with a shared lock refresh once and both stay logged in", async () => {
+  let stored: StoredTokens | null = { token: "a1", refreshToken: "r1", expiresAt: 0 };
+  const valid = new Set(["r1"]);
+  let serverCalls = 0;
+  let signedOut = 0;
+  let queue = Promise.resolve();
+  const lock = <T,>(fn: () => Promise<T>) => {
+    const run = queue.then(fn);
+    queue = run.then(
+      () => {},
+      () => {},
+    );
+    return run;
+  };
+  const tab = () =>
+    createTokenManager({
+      read: () => stored,
+      refresh: async (rt) => {
+        serverCalls++;
+        await new Promise((r) => setTimeout(r, 5));
+        if (!valid.delete(rt)) throw Object.assign(new Error("UNAUTHORIZED"), { status: 401 });
+        valid.add(`r${serverCalls + 1}`);
+        return { access_token: `a${serverCalls + 1}`, refresh_token: `r${serverCalls + 1}`, expires_in: 900 };
+      },
+      write: (t) => {
+        stored = t;
+      },
+      signOut: () => {
+        signedOut++;
+        stored = null;
+      },
+      unauthorized: () => Object.assign(new Error("UNAUTHORIZED"), { status: 401 }),
+      lock,
+      now: () => 1_000_000,
+    });
+  const [a, b] = await Promise.all([tab().accessToken(), tab().accessToken()]);
+  assert.equal(a, "a2");
+  assert.equal(b, "a2");
+  assert.equal(serverCalls, 1);
+  assert.equal(signedOut, 0);
+});
