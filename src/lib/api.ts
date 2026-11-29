@@ -58,7 +58,7 @@ export class ApiError extends Error {
 
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
-function token() {
+export function token() {
   const s = getSessionSnapshot();
   if (!s || s.expiresAt <= Date.now()) {
     if (s) signOut("expired"); // 24h JWT without refresh: an expired one means logging in again

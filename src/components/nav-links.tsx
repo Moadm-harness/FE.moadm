@@ -10,6 +10,7 @@ const NAV = [
   { id: "how", label: "작동 방식" },
   { id: "pricing", label: "가격" },
   { href: "/kits", label: "AI Kit 둘러보기" },
+  { href: "/market", label: "프리셋 마켓" },
 ];
 
 // Plain hash links get interrupted by the Next router's own scroll handling,
