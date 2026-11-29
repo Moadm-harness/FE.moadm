@@ -1,9 +1,14 @@
-// Client for the "나만의 AI Kit 만들기" backend (FE issue #1, prefix /v1, Bearer JWT).
-// With NEXT_PUBLIC_API_URL unset (the backend isn't deployed yet) every call goes to an in-browser
-// mock that follows the same contract, so the screens work end to end either way.
+// Client for the Moadm backend.
+// - AI Kit endpoints: FE issue #1, prefix /v1.
+// - Magic link auth and Paddle subscription: FE issue #2, prefix /api/v1 (errors are {error:{code,message}}).
+// Both take the same Bearer access token. With NEXT_PUBLIC_API_URL unset (the backend isn't deployed yet)
+// every call goes to an in-browser mock that follows the same contract, so the screens work end to end.
+// CORS (issue #2): only Authorization and Content-Type headers are sent, and no cookies.
 import { mockApi } from "./api-mock";
-import { getSessionSnapshot, signOut } from "./session";
+import type { Interval, Plan, Subscription } from "./billing";
+import { getSessionSnapshot, signIn, signOut, type Tokens } from "./session";
 import type { Answers, Survey } from "./survey";
+import { createTokenKeeper, NotLoggedIn } from "./token-refresh";
 
 export type Fragment = {
   id: string;
@@ -26,11 +31,23 @@ export type KitSummary = { kitId: string; name: string; tool: string; version: n
 export type Connection = { manifestUrl: string; accountKey: string; keyPrefix: string; command: string; prompt: string };
 export type AccountKeyStatus = { exists: boolean; keyPrefix?: string; createdAt?: string };
 export type NewAccountKey = { accountKey: string; keyPrefix: string; createdAt: string };
-export type LoginResult = { accessToken: string; tokenType: "Bearer"; expiresIn: number };
+export type VerifyResult = Tokens & { user: { id: string; email: string } };
 
 export type Api = {
-  signup(email: string, password: string): Promise<{ accountId: string; email: string }>;
-  login(email: string, password: string): Promise<LoginResult>;
+  /** API-02. The mock has no mail server, so it returns the link it would have mailed. */
+  requestMagicLink(email: string): Promise<{ devLink?: string } | void>;
+  verifyMagicLink(token: string): Promise<VerifyResult>;
+  refresh(refreshToken: string): Promise<Tokens>;
+  logout(refreshToken: string): Promise<void>;
+  plans(): Promise<{ plans: Plan[] }>;
+  subscription(): Promise<{ subscription: Subscription | null }>;
+  scheduleCancel(): Promise<{ subscription: Subscription }>;
+  undoCancel(): Promise<{ subscription: Subscription }>;
+  changeInterval(interval: Interval): Promise<{ subscription: Subscription }>;
+  entitlements(): Promise<{ products: string[] }>;
+  /** Mock only: stands in for the Paddle checkout + webhook when Paddle isn't configured. */
+  mockCheckout?(planCode: string, interval: Interval): Promise<void>;
+
   survey(): Promise<Survey>;
   preview(answers: Answers): Promise<Preview>;
   createKit(answers: Answers, name?: string): Promise<Kit>;
@@ -55,52 +72,91 @@ export class ApiError extends Error {
 }
 
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+const unauthorized = () => new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
 
-function token() {
-  const s = getSessionSnapshot();
-  if (!s || s.expiresAt <= Date.now()) {
-    if (s) signOut(); // 24h JWT without refresh: an expired one means logging in again
-    throw new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
+const keeper = createTokenKeeper({
+  read: getSessionSnapshot,
+  refresh: (rt) => api.refresh(rt),
+  save: signIn,
+  clear: signOut,
+  now: Date.now,
+});
+
+async function bearer() {
+  try {
+    return await keeper.accessToken();
+  } catch (e) {
+    if (e instanceof NotLoggedIn) throw unauthorized();
+    throw e;
   }
-  return s.token;
 }
 
-async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, auth = true, retried = false): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (auth) headers.Authorization = `Bearer ${token()}`;
+  if (auth) headers.Authorization = `Bearer ${await bearer()}`;
   let res: Response;
   try {
-    res = await fetch(`${BASE}/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, "NETWORK", "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+  // The access token can be revoked before it expires: refresh once and retry.
+  if (res.status === 401 && auth && !retried) {
+    try {
+      await keeper.refreshNow();
+    } catch {
+      throw unauthorized();
+    }
+    return call(method, path, body, auth, true);
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && auth) signOut();
-    throw new ApiError(res.status, data.code ?? "INTERNAL_ERROR", data.message ?? "", data.details ?? []);
+    // Issue #2 wraps errors in {error:{...}}; issue #1 does not.
+    const err = data?.error ?? data ?? {};
+    throw new ApiError(res.status, err.code ?? "INTERNAL", err.message ?? "", err.details ?? []);
   }
   return data as T;
 }
 
+const v1 = (p: string) => `/v1${p}`;
+const apiV1 = (p: string) => `/api/v1${p}`;
+
 const httpApi: Api = {
-  signup: (email, password) => call("POST", "/auth/signup", { email, password }, false),
-  login: (email, password) => call("POST", "/auth/login", { email, password }, false),
-  survey: () => call("GET", "/survey"),
-  preview: (answers) => call("POST", "/kits/preview", { answers }),
-  createKit: (answers, name) => call("POST", "/kits", name ? { name, answers } : { answers }),
-  listKits: () => call("GET", "/kits"),
-  getKit: (id) => call("GET", `/kits/${encodeURIComponent(id)}`),
-  deleteKit: (id) => call("DELETE", `/kits/${encodeURIComponent(id)}`),
-  connection: (id) => call("POST", `/kits/${encodeURIComponent(id)}/connection`),
-  accountKey: () => call("GET", "/account/key"),
-  reissueAccountKey: () => call("POST", "/account/key"),
-  deleteAccountKey: () => call("DELETE", "/account/key"),
+  requestMagicLink: (email) => call("POST", apiV1("/auth/magic-link"), { email }, false),
+  verifyMagicLink: (token) => call("POST", apiV1("/auth/magic-link/verify"), { token }, false),
+  refresh: (refreshToken) => call("POST", apiV1("/auth/refresh"), { refreshToken }, false),
+  logout: (refreshToken) => call("POST", apiV1("/auth/logout"), { refreshToken }, false),
+  plans: () => call("GET", apiV1("/plans"), undefined, false),
+  subscription: () => call("GET", apiV1("/subscription")),
+  scheduleCancel: () => call("POST", apiV1("/subscription/cancellation")),
+  undoCancel: () => call("DELETE", apiV1("/subscription/cancellation")),
+  changeInterval: (interval) => call("PATCH", apiV1("/subscription"), { interval }),
+  entitlements: () => call("GET", apiV1("/entitlements")),
+
+  survey: () => call("GET", v1("/survey")),
+  preview: (answers) => call("POST", v1("/kits/preview"), { answers }),
+  createKit: (answers, name) => call("POST", v1("/kits"), name ? { name, answers } : { answers }),
+  listKits: () => call("GET", v1("/kits")),
+  getKit: (id) => call("GET", v1(`/kits/${encodeURIComponent(id)}`)),
+  deleteKit: (id) => call("DELETE", v1(`/kits/${encodeURIComponent(id)}`)),
+  connection: (id) => call("POST", v1(`/kits/${encodeURIComponent(id)}/connection`)),
+  accountKey: () => call("GET", v1("/account/key")),
+  reissueAccountKey: () => call("POST", v1("/account/key")),
+  deleteAccountKey: () => call("DELETE", v1("/account/key")),
 };
 
 export const usingMock = !BASE;
-export const api: Api = BASE ? httpApi : mockApi(token);
+export const api: Api = BASE ? httpApi : mockApi(bearer);
+
+/** Ends the session in this browser and on the server (best effort; API-05 answers 204 either way). */
+export async function logOut() {
+  const s = getSessionSnapshot();
+  signOut();
+  if (s) await api.logout(s.refreshToken).catch(() => {});
+}
 
 // The survey changes rarely; fetch it once per page load.
 let surveyCache: Promise<Survey> | null = null;
@@ -114,11 +170,19 @@ export function loadSurvey() {
 
 const MESSAGES: Record<string, string> = {
   INVALID_EMAIL: "올바른 이메일 주소를 입력해 주세요.",
-  INVALID_PASSWORD: "비밀번호는 8자 이상 72바이트 이하로 입력해 주세요.",
-  EMAIL_ALREADY_EXISTS: "이미 가입한 이메일이에요. 로그인해 주세요.",
-  INVALID_CREDENTIALS: "이메일 또는 비밀번호가 맞지 않아요.",
+  TOO_MANY_REQUESTS: "로그인 링크는 1분에 한 번 보낼 수 있어요. 잠시 후 다시 시도해 주세요.",
+  MAIL_SEND_FAILED: "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.",
+  INVALID_MAGIC_LINK: "로그인 링크가 만료됐거나 이미 사용됐어요. 새 링크를 받아 주세요.",
+  INVALID_REFRESH_TOKEN: "로그인이 만료됐어요. 다시 로그인해 주세요.",
   SERVICE_BUSY: "요청이 많아요. 잠시 후 다시 시도해 주세요.",
   UNAUTHORIZED: "로그인이 필요해요.",
+  SUBSCRIPTION_NOT_FOUND: "구독 정보를 찾을 수 없어요.",
+  CANCELLATION_ALREADY_SCHEDULED: "이미 해지가 예약돼 있어요.",
+  NO_SCHEDULED_CANCELLATION: "예약된 해지가 없어요.",
+  INVALID_INTERVAL: "결제 주기를 다시 골라 주세요.",
+  SAME_INTERVAL: "이미 같은 결제 주기를 쓰고 있어요.",
+  SUBSCRIPTION_NOT_CHANGEABLE: "지금은 구독을 바꿀 수 없어요. 예약된 변경이 있거나 구독이 끝났어요.",
+  PAYMENT_PROVIDER_ERROR: "결제 서비스와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
   INVALID_ANSWERS: "답변에 문제가 있어요. 질문에 다시 답해 주세요.",
   INVALID_KIT_NAME: "AI Kit 이름은 1~50자로 입력해 주세요.",
   KIT_LIMIT_EXCEEDED: "만들 수 있는 AI Kit 개수를 넘었어요. 안 쓰는 AI Kit을 삭제해 주세요.",
