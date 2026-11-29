@@ -1,6 +1,7 @@
 // Client for the Moadm backend.
 // - AI Kit endpoints: FE issue #1, prefix /v1.
-// - Magic link auth and Paddle subscription: FE issue #2, prefix /api/v1 (errors are {error:{code,message}}).
+// - Auth: email + password, with a mailed verification link, prefix /v1 (POST /v1/auth/signup, login, verify-email).
+// - Paddle subscription: FE issue #2, prefix /api/v1 (errors are {error:{code,message}}). Not in the backend yet.
 // Both take the same Bearer access token. With NEXT_PUBLIC_API_URL unset (the backend isn't deployed yet)
 // every call goes to an in-browser mock that follows the same contract, so the screens work end to end.
 // CORS (issue #2): only Authorization and Content-Type headers are sent, and no cookies.
@@ -10,7 +11,7 @@ import type { Interval, Plan, Subscription } from "./billing";
 import { filenameFromDisposition, type PresetPatch, type SourceType } from "./preset-form";
 import { PRESET_MESSAGES, type Purchase } from "./purchase";
 import { SAFE_INFRA_MESSAGES, createTokenManager } from "./safeinfra-core";
-import { getSessionSnapshot, signOut, updateTokens, type Tokens } from "./session";
+import { getSessionSnapshot, signOut, updateTokens, userIdFromToken, type Tokens } from "./session";
 import type { Answers, Survey } from "./survey";
 
 export type Fragment = {
@@ -34,7 +35,10 @@ export type KitSummary = { kitId: string; name: string; tool: string; version: n
 export type Connection = { manifestUrl: string; accountKey: string; keyPrefix: string; command: string; prompt: string };
 export type AccountKeyStatus = { exists: boolean; keyPrefix?: string; createdAt?: string };
 export type NewAccountKey = { accountKey: string; keyPrefix: string; createdAt: string };
-export type VerifyResult = Tokens & { user: { id: string; email: string } };
+/** What a login gives. The server has no refresh token, so refreshToken is "". */
+export type LoginResult = Tokens & { user: { id: string; email: string } };
+/** devLink is mock only: the mock has no mail server, so it returns the link it would have mailed. */
+export type SignupResult = { email: string; verificationEmailSent: boolean; devLink?: string };
 
 // Preset marketplace (FE issue #4).
 export type MarketPreset = {
@@ -70,11 +74,14 @@ export type Download = { blob: Blob; filename: string };
 export type PageQuery = { cursor?: string; limit?: number };
 
 export type Api = {
-  /** API-02. The mock has no mail server, so it returns the link it would have mailed. */
-  requestMagicLink(email: string): Promise<{ devLink?: string } | void>;
-  verifyMagicLink(token: string): Promise<VerifyResult>;
-  refresh(refreshToken: string): Promise<Tokens>;
-  logout(refreshToken: string): Promise<void>;
+  /** 409 EMAIL_ALREADY_EXISTS. The account can't log in until the mailed link is opened. */
+  signup(email: string, password: string): Promise<SignupResult>;
+  /** 401 INVALID_CREDENTIALS, 403 EMAIL_NOT_VERIFIED. */
+  login(email: string, password: string): Promise<LoginResult>;
+  /** One-time token from the mailed link. 400 INVALID_VERIFICATION_TOKEN. */
+  verifyEmail(token: string): Promise<void>;
+  /** Always succeeds for a well-formed email, whether or not a mail was sent. The mock returns its link. */
+  resendVerification(email: string): Promise<{ devLink?: string } | void>;
   plans(): Promise<{ plans: Plan[] }>;
   subscription(): Promise<{ subscription: Subscription | null }>;
   scheduleCancel(): Promise<{ subscription: Subscription }>;
@@ -115,13 +122,12 @@ export { ApiError };
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 const unauthorized = () => new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
 
-// Refresh tokens rotate on every use (API-04), so refreshes are single-flight in a tab and take turns
-// across tabs (navigator.locks). updateTokens is a no-op after logout, so a late refresh can't log back in.
+// The backend has no refresh token: an expired access token ends the session (the manager signs out on this 401).
+// The manager stays because the Safe Infra client shares it and its tests.
 const tokens = createTokenManager({
   read: getSessionSnapshot,
-  refresh: async (rt) => {
-    const t = await api.refresh(rt);
-    return { access_token: t.accessToken, refresh_token: t.refreshToken, expires_in: t.expiresIn };
+  refresh: async () => {
+    throw unauthorized();
   },
   write: updateTokens,
   signOut: () => signOut("expired"),
@@ -132,16 +138,15 @@ const tokens = createTokenManager({
       : undefined,
 });
 
-/** A valid access token, refreshed if needed. Also used by the Safe Infra client. */
+/** The access token while it is valid; past its expiry the session ends. Also used by the Safe Infra client. */
 export const accessToken = tokens.accessToken;
-export const refreshNow = tokens.refreshNow;
 const bearer = accessToken;
 
 /**
  * Sends the request and throws ApiError for non-2xx.
  * FormData bodies (preset uploads, issue #4) go as multipart: the browser sets the boundary.
  */
-async function send(method: string, path: string, body?: unknown, auth = true, retried = false): Promise<Response> {
+async function send(method: string, path: string, body?: unknown, auth = true): Promise<Response> {
   const headers: Record<string, string> = {};
   const form = body instanceof FormData;
   if (body !== undefined && !form) headers["Content-Type"] = "application/json";
@@ -156,17 +161,9 @@ async function send(method: string, path: string, body?: unknown, auth = true, r
   } catch {
     throw new ApiError(0, "NETWORK", "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
-  // The access token can be revoked before it expires: refresh once and retry.
-  if (res.status === 401 && auth && !retried) {
-    try {
-      await refreshNow();
-    } catch {
-      throw unauthorized();
-    }
-    return send(method, path, body, auth, true);
-  }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
+    // No refresh token exists, so a 401 from this API (token rejected or expired) ends the session.
     if (res.status === 401 && auth) signOut("expired");
     // Issue #2 wraps errors in {error:{...}}; issues #1 and #4 do not. 413 can come from a proxy with no JSON body.
     const err = data?.error ?? data ?? {};
@@ -193,10 +190,20 @@ const page = (q: PageQuery = {}) => {
 const pid = (id: string) => encodeURIComponent(id);
 
 const httpApi: Api = {
-  requestMagicLink: (email) => call("POST", apiV1("/auth/magic-link"), { email }, false),
-  verifyMagicLink: (token) => call("POST", apiV1("/auth/magic-link/verify"), { token }, false),
-  refresh: (refreshToken) => call("POST", apiV1("/auth/refresh"), { refreshToken }, false),
-  logout: (refreshToken) => call("POST", apiV1("/auth/logout"), { refreshToken }, false),
+  signup: async (email, password) => {
+    const r = await call<{ email: string; verificationEmailSent: boolean }>("POST", v1("/auth/signup"), { email, password }, false);
+    return { email: r.email, verificationEmailSent: r.verificationEmailSent };
+  },
+  login: async (email, password) => {
+    const r = await call<{ accessToken: string; expiresIn: number }>("POST", v1("/auth/login"), { email, password }, false);
+    const id = userIdFromToken(r.accessToken);
+    if (!id) throw new ApiError(502, "INVALID_TOKEN", "");
+    return { accessToken: r.accessToken, refreshToken: "", expiresIn: r.expiresIn, user: { id, email: email.trim().toLowerCase() } };
+  },
+  verifyEmail: async (token) => {
+    await call("POST", v1("/auth/verify-email"), { token }, false);
+  },
+  resendVerification: (email) => call("POST", v1("/auth/verify-email/resend"), { email }, false),
   plans: () => call("GET", apiV1("/plans"), undefined, false),
   subscription: () => call("GET", apiV1("/subscription")),
   scheduleCancel: () => call("POST", apiV1("/subscription/cancellation")),
@@ -234,11 +241,9 @@ const httpApi: Api = {
 export const usingMock = !BASE;
 export const api: Api = BASE ? httpApi : mockApi(bearer);
 
-/** Ends the session in this browser and on the server (best effort; API-05 answers 204 either way). */
-export async function logOut() {
-  const s = getSessionSnapshot();
+/** Ends the session in this browser. The server has no logout: the token simply stays valid until it expires. */
+export function logOut() {
   signOut();
-  if (s) await api.logout(s.refreshToken).catch(() => {});
 }
 
 // The survey changes rarely; fetch it once per page load.
@@ -254,10 +259,12 @@ export function loadSurvey() {
 const MESSAGES: Record<string, string> = {
   ...SAFE_INFRA_MESSAGES,
   INVALID_EMAIL: "올바른 이메일 주소를 입력해 주세요.",
-  TOO_MANY_REQUESTS: "로그인 링크는 1분에 한 번 보낼 수 있어요. 잠시 후 다시 시도해 주세요.",
-  MAIL_SEND_FAILED: "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.",
-  INVALID_MAGIC_LINK: "로그인 링크가 만료됐거나 이미 사용됐어요. 새 링크를 받아 주세요.",
-  INVALID_REFRESH_TOKEN: "로그인이 만료됐어요. 다시 로그인해 주세요.",
+  INVALID_PASSWORD: "비밀번호는 8자 이상으로 입력해 주세요. (영문 기준 72자까지)",
+  INVALID_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않아요.",
+  EMAIL_NOT_VERIFIED: "이메일 인증이 아직이에요. 메일의 인증 링크를 열어 주세요.",
+  EMAIL_ALREADY_EXISTS: "이미 가입한 이메일이에요. 로그인해 주세요.",
+  INVALID_VERIFICATION_TOKEN: "인증 링크가 올바르지 않거나 만료됐어요. 인증 메일을 다시 받아 주세요.",
+  INVALID_TOKEN: "로그인 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.",
   SERVICE_BUSY: "요청이 많아요. 잠시 후 다시 시도해 주세요.",
   UNAUTHORIZED: "로그인이 필요해요.",
   SUBSCRIPTION_NOT_FOUND: "구독 정보를 찾을 수 없어요.",

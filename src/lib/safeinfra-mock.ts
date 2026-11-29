@@ -42,7 +42,7 @@ export const mockTransport: Transport = async (method, path, body, bearer) => {
   const route = m ? `${method} /${m[1]}/:id${m[3] ?? ""}` : `${method} ${path}`;
   const param = m ? decodeURIComponent(m[2]) : "";
 
-  // Tokens come from the magic link mock (api-mock.ts), which knows whose they are.
+  // Tokens come from the login mock (api-mock.ts), which knows whose they are.
   const me = bearer ? mockUserId(bearer) : null;
   if (!me) return fail(401, "UNAUTHORIZED");
   const mine = s.creds[me] ?? [];

@@ -1,16 +1,17 @@
-// Logged-in state from magic link login (FE issue #2): access token 15 min + refresh token 30 days.
+// Logged-in state from the email + password login (POST /v1/auth/login): one access token (JWT, 24 hours).
+// The backend has no refresh token, so refreshToken stays "" and an expired token means logging in again.
 // shortcut: tokens live in localStorage because the API takes a Bearer header and sets no cookie;
 // move to an httpOnly cookie if the backend adds one. Account keys are never stored.
 
 export type Session = { userId: string; email: string; token: string; refreshToken: string; expiresAt: number };
 export type Tokens = { accessToken: string; refreshToken: string; expiresIn: number };
 
-const KEY = "moadm.session.v2";
+const KEY = "moadm.session.v3";
 const EVENT = "moadm-session";
 
 let cache: { raw: string | null; value: Session | null } = { raw: null, value: null };
 
-// Older shapes (the v1 password-login session) don't parse, so those users log in again.
+// Older shapes (and the sessions of the magic link login) are under another key, so those users log in again.
 export function parseSession(raw: string | null): Session | null {
   if (!raw) return null;
   try {
@@ -37,6 +38,24 @@ export function updateTokens(t: Pick<Session, "token" | "refreshToken" | "expire
 /** Session fields from a token response; `now` is passed in so tests can fix the clock. */
 export function fromTokens(t: Tokens, user: { id: string; email: string }, now = Date.now()): Session {
   return { userId: user.id, email: user.email, token: t.accessToken, refreshToken: t.refreshToken, expiresAt: now + t.expiresIn * 1000 };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The account id (`sub`) inside the access token. The login response has no user, and the API has no /me.
+ * The signature is not checked: the server checks it on every call, and this only fills the session.
+ */
+export function userIdFromToken(token: string): string | null {
+  const part = token.split(".")[1];
+  if (!part) return null;
+  try {
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const sub = (JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "="))) as { sub?: unknown }).sub;
+    return typeof sub === "string" && UUID.test(sub) ? sub : null;
+  } catch {
+    return null;
+  }
 }
 
 export function getSessionSnapshot() {

@@ -1,11 +1,10 @@
 // Client for the Safe Infra MCP server (FE issue #3, bundle 1). It is a separate server from /v1.
-// Login is the magic link of FE issue #2 (api.ts); this client sends that same access token.
+// Login is the email + password login (api.ts); this client sends that same access token.
 // With NEXT_PUBLIC_SAFEINFRA_API_URL unset (server not deployed yet) every call goes to an in-browser
 // mock that follows the same contract, so the screens work end to end either way.
-import { accessToken, refreshNow } from "./api";
+import { accessToken } from "./api";
 import { ApiError } from "./api-error";
 import { mockTransport } from "./safeinfra-mock";
-import { getSessionSnapshot, signOut } from "./session";
 
 export type Provider = "aws" | "gcp";
 /** For gcp, account_id is the GCP project id and access_key_id_masked is the last 4 chars of the key id. */
@@ -46,19 +45,11 @@ const httpTransport: Transport = async (method, path, body, bearer) => {
 export const usingSafeInfraMock = !BASE;
 const send: Transport = BASE ? httpTransport : mockTransport;
 
-// JWT call. A 401 can mean the access token was revoked early, so refresh once and retry.
+// JWT call. The login has no refresh token, so there is nothing to retry with.
+// Why: this is another server. Its 401 (it may not know the main API's token) must not end the login session;
+// an expired token still does, because accessToken() signs out when the stored token is past its expiry.
 async function authed<T>(method: string, path: string, body?: unknown): Promise<T> {
-  try {
-    return (await send(method, path, body, await accessToken())) as T;
-  } catch (e) {
-    if (!(e instanceof ApiError) || e.status !== 401 || !getSessionSnapshot()) throw e;
-  }
-  try {
-    return (await send(method, path, body, await refreshNow())) as T;
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 401 && getSessionSnapshot()) signOut("expired");
-    throw e;
-  }
+  return (await send(method, path, body, await accessToken())) as T;
 }
 
 const id = (v: string) => encodeURIComponent(v);
