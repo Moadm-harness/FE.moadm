@@ -1,7 +1,7 @@
 // In-browser stand-in for the preset marketplace of FE issue #4 (API-01~10), used while NEXT_PUBLIC_API_URL is unset.
 // shortcut: metadata lives in localStorage; uploaded zip bytes live only in memory (after a reload the
 // download is an empty zip). Delete this file once the backend is deployed.
-// [Assumption] New versions are approved immediately, because the operator review screen (API-11~14)
+// New versions are approved immediately, because the operator review screen (API-11~14)
 // is out of scope for this FE work; the real server keeps them "pending" until an operator approves.
 import type { Api, MarketPreset, MyPreset, PresetVersion } from "./api";
 import { MAX_PRICE_KRW, MAX_ZIP_BYTES } from "./preset-form";
