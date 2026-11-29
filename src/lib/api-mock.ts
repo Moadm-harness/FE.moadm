@@ -25,9 +25,6 @@ const load = (): Store => {
 const save = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
 const now = () => new Date().toISOString();
 const rand = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join("");
-// Not security: the mock only needs to tell passwords apart without keeping them in plain text.
-const digest = (s: string) => [...s].reduce((h, c) => ((h * 33) ^ c.charCodeAt(0)) >>> 0, 5381).toString(36);
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The draft questions in lib/quiz.ts, served in the API-03 shape. */
 export const MOCK_SURVEY: Survey = {
@@ -104,21 +101,6 @@ export function mockApi(token: () => string): Api {
   }
 
   return {
-    async signup(email, password) {
-      if (!EMAIL.test(email)) return fail(400, "INVALID_EMAIL");
-      const bytes = new TextEncoder().encode(password).length;
-      if (bytes < 8 || bytes > 72) return fail(400, "INVALID_PASSWORD");
-      const s = load();
-      if (s.accounts[email]) return fail(409, "EMAIL_ALREADY_EXISTS");
-      s.accounts[email] = { id: `acc_${rand(10)}`, pw: digest(password) };
-      save(s);
-      return { accountId: s.accounts[email].id, email };
-    },
-    async login(email, password) {
-      const acc = load().accounts[email];
-      if (!acc || acc.pw !== digest(password)) return fail(401, "INVALID_CREDENTIALS");
-      return { accessToken: `mock.${encodeURIComponent(email)}`, tokenType: "Bearer" as const, expiresIn: 86400 };
-    },
     async survey() {
       token();
       return MOCK_SURVEY;
