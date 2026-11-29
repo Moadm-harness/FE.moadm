@@ -11,7 +11,7 @@ import type { Answers, Survey } from "./survey";
 import { visibleQuestions } from "./survey";
 
 type Store = {
-  // shortcut: only a SHA-256 of the password is kept, and it is a mock. The real server uses bcrypt.
+  // shortcut: only a PBKDF2 hash of the password is kept, and it is a mock. The real server uses bcrypt.
   accounts: Record<string, { id: string; passwordHash: string; verified: boolean }>; // email -> account
   verifications: Record<string, { email: string; exp: number }>; // one-time email verification tokens
   lastSent: Record<string, number>; // email -> when the last verification mail was sent
@@ -39,9 +39,16 @@ const save = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
 const now = () => new Date().toISOString();
 const rand = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join("");
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const sha256 = async (v: string) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))), (b) => b.toString(16).padStart(2, "0")).join("");
-const passwordHash = (email: string, password: string) => sha256(`${email}:${password}`);
+// Salted with the email and slowed down, so a copy of localStorage is not a cheap offline guessing target.
+const passwordHash = async (email: string, password: string) => {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(email), iterations: 100_000 },
+    key,
+    256,
+  );
+  return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("");
+};
 const passwordBytes =(v: string) => new TextEncoder().encode(v).length;
 const live = (s: Subscription) => s.status === "active" || s.status === "trialing" || s.status === "past_due";
 

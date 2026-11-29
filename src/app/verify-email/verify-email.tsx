@@ -8,7 +8,8 @@ import { loginHref } from "@/lib/kit-flow";
 
 // The mailed link lands here: trade its one-time token for a verified email, then send the user to login.
 export function VerifyEmail() {
-  const [state, setState] = useState<"working" | "done" | { error: string }>("working");
+  // `done` carries the login link. takeNext() reads and clears a stored value, so it runs once here, not while rendering.
+  const [state, setState] = useState<"working" | { done: string } | { error: string }>("working");
   // The token works once, so a second effect run (React StrictMode) must not send it again.
   const started = useRef(false);
 
@@ -22,7 +23,7 @@ export function VerifyEmail() {
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     // No token is the same as a bad one: show the INVALID_VERIFICATION_TOKEN message.
     (token ? api.verifyEmail(token) : Promise.reject(new ApiError(400, "INVALID_VERIFICATION_TOKEN", "")))
-      .then(() => setState("done"))
+      .then(() => setState({ done: loginHref(takeNext()) }))
       .catch((e) => setState({ error: errorMessage(e) }));
   }, []);
 
@@ -33,14 +34,14 @@ export function VerifyEmail() {
       </p>
     );
   }
-  if (state === "done") {
+  if ("done" in state) {
     return (
       <div className="flex flex-col items-start gap-5">
         <h1 className="font-display text-[28px] leading-tight">이메일 인증이 끝났어요</h1>
         <p role="status" className="text-[17px] text-graphite">
           이제 로그인할 수 있어요.
         </p>
-        <ButtonLink href={loginHref(takeNext())}>로그인하러 가기</ButtonLink>
+        <ButtonLink href={state.done}>로그인하러 가기</ButtonLink>
       </div>
     );
   }

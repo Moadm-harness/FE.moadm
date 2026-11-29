@@ -58,9 +58,10 @@ export function AuthForm({ next }: { next: string }) {
     setBusy(true);
     try {
       if (mode === "signup") {
-        // The link opens in a new tab and the user logs in afterwards, so keep `next` until then.
-        rememberNext(next);
         const r = await api.signup(email, password);
+        // The link opens in a new tab and the user logs in afterwards, so keep `next` until then.
+        // Only after the account exists: a failed sign-up must not leave a stale path behind.
+        rememberNext(next);
         setMailFailed(!r.verificationEmailSent);
         setDevLink(r.devLink);
         setSentAt(Date.now());
@@ -118,14 +119,22 @@ export function AuthForm({ next }: { next: string }) {
             {pending.reason === "login" ? "이메일 인증이 아직이에요" : mailFailed ? "메일을 보내지 못했어요" : "인증 메일을 보냈어요"}
           </p>
           <p className="text-graphite">
-            {mailFailed ? (
-              <>아래 버튼으로 다시 보내 주세요. </>
+            {pending.reason === "login" ? (
+              <>
+                가입할 때 받은 메일의 링크를 열어 주세요. 링크가 없거나 만료됐다면 아래 버튼으로 새로 받을 수 있어요. 인증한 뒤에 로그인해 주세요.
+              </>
             ) : (
               <>
-                <span className="font-semibold text-ink">{pending.email}</span>로 보낸 링크를 열면 가입이 끝나요. 링크는 24시간 동안 한 번만 쓸 수 있어요.{" "}
+                {mailFailed ? (
+                  <>아래 버튼으로 다시 보내 주세요. </>
+                ) : (
+                  <>
+                    <span className="font-semibold text-ink">{pending.email}</span>로 보낸 링크를 열면 가입이 끝나요. 링크는 24시간 동안 한 번만 쓸 수 있어요.{" "}
+                  </>
+                )}
+                인증한 뒤에 로그인해 주세요.
               </>
             )}
-            인증한 뒤에 로그인해 주세요.
           </p>
           {devLink && (
             // Mock backend only: there is no mail server, so show the link it would have sent.
@@ -162,13 +171,13 @@ export function AuthForm({ next }: { next: string }) {
   const signup = mode === "signup";
   return (
     <div className="flex flex-col gap-6">
-      <div role="tablist" aria-label="로그인 또는 회원가입" className="grid grid-cols-2 border border-edge text-[15px] font-semibold">
+      {/* Two buttons that switch the mode of one form, not panels, so aria-pressed instead of the tab pattern. */}
+      <div role="group" aria-label="로그인 또는 회원가입" className="grid grid-cols-2 border border-edge text-[15px] font-semibold">
         {(["login", "signup"] as const).map((m) => (
           <button
             key={m}
             type="button"
-            role="tab"
-            aria-selected={mode === m}
+            aria-pressed={mode === m}
             onClick={() => switchMode(m)}
             className={`h-11 ${mode === m ? "bg-ink text-white" : "bg-white text-graphite hover:bg-paper"}`}
           >

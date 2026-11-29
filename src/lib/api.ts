@@ -197,13 +197,16 @@ const httpApi: Api = {
   login: async (email, password) => {
     const r = await call<{ accessToken: string; expiresIn: number }>("POST", v1("/auth/login"), { email, password }, false);
     const id = userIdFromToken(r.accessToken);
-    if (!id) throw new ApiError(502, "INVALID_TOKEN", "");
+    if (!id || !Number.isFinite(r.expiresIn) || r.expiresIn <= 0) throw new ApiError(502, "INVALID_TOKEN", "");
     return { accessToken: r.accessToken, refreshToken: "", expiresIn: r.expiresIn, user: { id, email: email.trim().toLowerCase() } };
   },
   verifyEmail: async (token) => {
     await call("POST", v1("/auth/verify-email"), { token }, false);
   },
-  resendVerification: (email) => call("POST", v1("/auth/verify-email/resend"), { email }, false),
+  // The 202 has no body to use; dropping it keeps a stray `devLink` from the server out of the UI.
+  resendVerification: async (email) => {
+    await call("POST", v1("/auth/verify-email/resend"), { email }, false);
+  },
   plans: () => call("GET", apiV1("/plans"), undefined, false),
   subscription: () => call("GET", apiV1("/subscription")),
   scheduleCancel: () => call("POST", apiV1("/subscription/cancellation")),

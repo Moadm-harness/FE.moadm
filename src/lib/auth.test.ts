@@ -34,7 +34,7 @@ test("EC-09 parseSession drops malformed and old (password login) sessions and n
   assert.equal(parseSession(null), null);
   assert.equal(parseSession("{"), null);
   assert.equal(parseSession('{"name":"x"}'), null);
-  // v1 shape from the password login: no userId / refreshToken
+  // an old shape without userId / refreshToken
   assert.equal(parseSession('{"email":"a@b.co","token":"t","expiresAt":1}'), null);
   assert.deepEqual(
     parseSession('{"userId":"u1","email":"a@b.co","token":"t","refreshToken":"r","expiresAt":5,"password":"x"}'),
@@ -42,7 +42,7 @@ test("EC-09 parseSession drops malformed and old (password login) sessions and n
   );
 });
 
-test("AC-01 verify response becomes a session that expires after expiresIn", () => {
+test("AC-01 login response becomes a session that expires after expiresIn", () => {
   const s = fromTokens({ accessToken: "a", refreshToken: "r", expiresIn: 900 }, { id: "u1", email: "a@b.co" }, 1_000);
   assert.deepEqual(s, { userId: "u1", email: "a@b.co", token: "a", refreshToken: "r", expiresAt: 901_000 });
 });
@@ -78,3 +78,28 @@ test("AC-02 a login session has no refresh token and still parses", () => {
   assert.deepEqual(s, { userId: "u1", email: "a@b.co", token: "a", refreshToken: "", expiresAt: 86_400_000 });
   assert.deepEqual(parseSession(JSON.stringify(s)), s);
 });
+
+test("EC-14 safeNext refuses control characters and odd inputs", () => {
+  assert.equal(safeNext("/\t/evil.example"), "/my");
+  assert.equal(safeNext("/\n//evil.example"), "/my");
+  assert.equal(safeNext("/a\u007fb"), "/my");
+  assert.equal(safeNext(""), "/my");
+  assert.equal(safeNext("/"), "/");
+  assert.equal(safeNext(["/x"]), "/my");
+  // Percent signs are not decoded by the URL parser, so this stays a same-site path.
+  assert.equal(safeNext("/%2f/evil.example"), "/%2f/evil.example");
+});
+
+test("EC-15 userIdFromToken handles every base64url padding length and odd payloads", () => {
+  const id = "5D0C3A8E-6B1F-4C2D-9E7A-1F2B3C4D5E6F"; // upper case is still a UUID
+  for (const pad of ["", "a", "ab", "abc", "abcd"]) {
+    assert.equal(userIdFromToken(jwt({ sub: id, pad })), id, `payload with pad "${pad}"`);
+  }
+  // "-" and "_" only appear in base64url: this payload encodes bytes that produce both.
+  const odd = jwt({ sub: id, note: "??>>~~" });
+  assert.equal(userIdFromToken(odd), id);
+  assert.equal(userIdFromToken(`a.${Buffer.from("null").toString("base64url")}.c`), null);
+  assert.equal(userIdFromToken(`a.${Buffer.from("[1]").toString("base64url")}.c`), null);
+  assert.equal(userIdFromToken(""), null);
+});
+

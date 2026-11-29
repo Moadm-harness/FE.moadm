@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   async headers() {
     const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
     return [
-      { source: "/auth/verify", headers: noReferrer },
+      { source: "/verify-email", headers: noReferrer },
       { source: "/oauth/consent", headers: noReferrer },
     ];
   },
