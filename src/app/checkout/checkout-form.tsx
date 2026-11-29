@@ -13,13 +13,13 @@ const keyFocus = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-of
 export function CheckoutForm({
   kitTitle,
   initialPlan,
-  answersQuery,
+  kitId,
   children,
 }: {
   kitTitle: string;
   initialPlan?: PlanId;
-  /** Quiz answers as a query string, carried to the complete page. */
-  answersQuery: string;
+  /** The saved kit (POST /v1/kits), carried to the complete page. */
+  kitId: string;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -41,7 +41,7 @@ export function CheckoutForm({
     setPaying(true);
     // shortcut: no PG integration yet, so this goes straight to the complete page.
     // Wire the PG widget (e.g. Toss Payments) here with `method`, and redirect only after the server confirms.
-    const q = new URLSearchParams(answersQuery);
+    const q = new URLSearchParams({ kit: kitId });
     q.set("plan", plan);
     if (yearly) q.set("billing", "yearly");
     router.push(`/checkout/complete?${q}`);
