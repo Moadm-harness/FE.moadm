@@ -1,7 +1,11 @@
 // Client for the "나만의 AI Kit 만들기" backend (FE issue #1, prefix /v1, Bearer JWT).
+// Login moved to the Safe Infra login link (FE issue #3); this client reuses that access token.
 // With NEXT_PUBLIC_API_URL unset (the backend isn't deployed yet) every call goes to an in-browser
 // mock that follows the same contract, so the screens work end to end either way.
+import { ApiError } from "./api-error";
 import { mockApi } from "./api-mock";
+import { accessToken } from "./safeinfra";
+import { SAFE_INFRA_MESSAGES } from "./safeinfra-core";
 import { getSessionSnapshot, signOut } from "./session";
 import type { Answers, Survey } from "./survey";
 
@@ -26,11 +30,8 @@ export type KitSummary = { kitId: string; name: string; tool: string; version: n
 export type Connection = { manifestUrl: string; accountKey: string; keyPrefix: string; command: string; prompt: string };
 export type AccountKeyStatus = { exists: boolean; keyPrefix?: string; createdAt?: string };
 export type NewAccountKey = { accountKey: string; keyPrefix: string; createdAt: string };
-export type LoginResult = { accessToken: string; tokenType: "Bearer"; expiresIn: number };
 
 export type Api = {
-  signup(email: string, password: string): Promise<{ accountId: string; email: string }>;
-  login(email: string, password: string): Promise<LoginResult>;
   survey(): Promise<Survey>;
   preview(answers: Answers): Promise<Preview>;
   createKit(answers: Answers, name?: string): Promise<Kit>;
@@ -45,32 +46,21 @@ export type Api = {
   deleteAccountKey(): Promise<void>;
 };
 
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    message: string,
-    public details: { questionId: string; reason: string }[] = [],
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
-function token() {
+// The mock only reads the owner from the token, so it doesn't need a refresh.
+function mockToken() {
   const s = getSessionSnapshot();
-  if (!s || s.expiresAt <= Date.now()) {
-    if (s) signOut("expired"); // 24h JWT without refresh: an expired one means logging in again
-    throw new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
-  }
+  if (!s) throw new ApiError(401, "UNAUTHORIZED", "로그인이 필요해요.");
   return s.token;
 }
 
 async function call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (auth) headers.Authorization = `Bearer ${token()}`;
+  if (auth) headers.Authorization = `Bearer ${await accessToken()}`;
   let res: Response;
   try {
     res = await fetch(`${BASE}/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -87,8 +77,6 @@ async function call<T>(method: string, path: string, body?: unknown, auth = true
 }
 
 const httpApi: Api = {
-  signup: (email, password) => call("POST", "/auth/signup", { email, password }, false),
-  login: (email, password) => call("POST", "/auth/login", { email, password }, false),
   survey: () => call("GET", "/survey"),
   preview: (answers) => call("POST", "/kits/preview", { answers }),
   createKit: (answers, name) => call("POST", "/kits", name ? { name, answers } : { answers }),
@@ -103,7 +91,7 @@ const httpApi: Api = {
 };
 
 export const usingMock = !BASE;
-export const api: Api = BASE ? httpApi : mockApi(token);
+export const api: Api = BASE ? httpApi : mockApi(mockToken);
 
 // The survey changes rarely; fetch it once per page load.
 let surveyCache: Promise<Survey> | null = null;
@@ -116,6 +104,7 @@ export function loadSurvey() {
 }
 
 const MESSAGES: Record<string, string> = {
+  ...SAFE_INFRA_MESSAGES,
   INVALID_EMAIL: "올바른 이메일 주소를 입력해 주세요.",
   INVALID_PASSWORD: "비밀번호는 8자 이상 72바이트 이하로 입력해 주세요.",
   EMAIL_ALREADY_EXISTS: "이미 가입한 이메일이에요. 로그인해 주세요.",

@@ -37,6 +37,10 @@ export function Button({
   return <button className={`${base} ${variants[variant]} ${className}`} {...props} />;
 }
 
+/** Text input style shared by the login and AWS key forms. */
+export const inputClass =
+  "h-12 w-full border border-edge bg-white px-4 text-base outline-none transition-colors placeholder:text-steel focus:border-accent focus:ring-1 focus:ring-accent aria-[invalid=true]:border-[#ff4242]";
+
 export function Check({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" className={`size-4 shrink-0 ${className}`} aria-hidden>

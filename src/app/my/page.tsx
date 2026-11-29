@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site";
 import { AccountKey } from "./account-key";
+import { CloudCredentials } from "./cloud-credentials";
 import { MyKits } from "./my-kits";
 
 export const metadata: Metadata = { title: "내 AI Kit | Moadm" };
@@ -15,6 +16,7 @@ export default function MyPage() {
         </div>
         <MyKits />
         <AccountKey />
+        <CloudCredentials />
       </section>
     </SiteShell>
   );
