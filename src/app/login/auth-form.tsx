@@ -92,6 +92,7 @@ export function AuthForm({ next }: { next: string }) {
             type="button"
             onClick={() => {
               setSentTo(null);
+              setSentAt(null); // the 60s limit is per email, so a new address can send right away
               setNotice("");
             }}
             className="text-[15px] font-medium text-steel underline underline-offset-4 hover:text-ink"
