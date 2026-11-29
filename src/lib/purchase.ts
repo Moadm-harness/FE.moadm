@@ -62,5 +62,4 @@ export const PRESET_MESSAGES: Record<string, string> = {
   ALREADY_PURCHASED: "이미 구매한 프리셋이에요.",
   PRESET_CHANGED: "프리셋 정보가 바뀌었어요. 내용을 다시 확인하고 구매해 주세요.",
   PAYMENT_ERROR: "결제를 준비하지 못했어요. 잠시 후 다시 시도해 주세요.",
-  PAYLOAD_TOO_LARGE: "파일은 50MB 이하만 올릴 수 있어요.",
 };
