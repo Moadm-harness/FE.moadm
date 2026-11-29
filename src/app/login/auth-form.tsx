@@ -1,156 +1,122 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui";
-import { MIN_PASSWORD, validateAuth, type AuthErrors, type AuthFields, type AuthMode } from "@/lib/auth";
-import { api, errorMessage } from "@/lib/api";
-import { signIn } from "@/lib/session";
+import { Button, inputClass } from "@/components/ui";
+import { errorMessage } from "@/lib/api";
+import { rememberNext, safeInfra, usingSafeInfraMock } from "@/lib/safeinfra";
+import { validateEmail } from "@/lib/safeinfra-core";
+import { mockLastLink } from "@/lib/safeinfra-mock";
 
-const input =
-  "h-12 w-full border border-edge bg-white px-4 text-base outline-none transition-colors placeholder:text-steel focus:border-accent focus:ring-1 focus:ring-accent aria-[invalid=true]:border-[#ff4242]";
-
-function Field({
-  id,
-  label,
-  error,
-  hint,
-  ...props
-}: { id: keyof AuthFields; label: string; error?: string; hint?: string } & React.ComponentProps<"input">) {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {label}
-      </label>
-      <input id={id} name={id} aria-invalid={!!error} aria-describedby={describedBy} className={input} {...props} />
-      {error ? (
-        <p id={`${id}-error`} className="text-sm text-[#e52222]">
-          {error}
-        </p>
-      ) : (
-        hint && (
-          <p id={`${id}-hint`} className="text-sm text-steel">
-            {hint}
-          </p>
-        )
-      )}
-    </div>
-  );
-}
-
-export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
-  const router = useRouter();
-  const signup = mode === "signup";
-  const formRef = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<AuthErrors>({});
+// API-01: the server mails a one-time link to /auth/verify. The same link signs up a new email.
+export function AuthForm({ next }: { next: string }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const action = signup ? "회원가입" : "로그인";
-
+  const [sentTo, setSentTo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mockLink, setMockLink] = useState<string | null>(null);
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const fields: AuthFields = {
-      email: String(fd.get("email") ?? ""),
-      password: String(fd.get("password") ?? ""),
-      passwordConfirm: String(fd.get("passwordConfirm") ?? ""),
-      agreed: fd.get("agreed") === "on",
-    };
-    const errs = validateAuth(fields, mode);
-    setErrors(errs);
-    const first = Object.keys(errs)[0];
-    if (first) {
-      formRef.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
-      setNotice("");
-      return;
-    }
-    // API-01 then API-02: signing up logs the user in right away.
+  async function send(email: string) {
     setBusy(true);
+    setNotice("");
     try {
-      const email = fields.email.trim();
-      if (signup) await api.signup(email, fields.password);
-      const r = await api.login(email, fields.password);
-      signIn({ email, token: r.accessToken, expiresAt: Date.now() + r.expiresIn * 1000 });
-      router.push(next);
+      rememberNext(next);
+      await safeInfra.requestLoginLink(email);
+      setSentTo(email);
+      if (usingSafeInfraMock) setMockLink(mockLastLink());
     } catch (err) {
       setNotice(errorMessage(err));
+    } finally {
       setBusy(false);
     }
   }
 
-  function social(name: string) {
-    // shortcut: OAuth (Kakao, Google) is not connected yet.
-    setNotice(`${name} ${action}은 준비 중이에요.`);
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
+    const err = validateEmail(email) ?? "";
+    setError(err);
+    if (err) {
+      inputRef.current?.focus();
+      return;
+    }
+    send(email);
+  }
+
+  if (sentTo) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div role="status" className="flex flex-col gap-2 border border-edge bg-white p-5">
+          <p className="text-lg font-semibold">메일을 확인해 주세요</p>
+          <p className="text-[15px] text-graphite">
+            <span className="font-semibold text-ink">{sentTo}</span>(으)로 로그인 링크를 보냈어요. 링크는 한 번만 쓸 수 있어요.
+          </p>
+        </div>
+        {mockLink && (
+          <p className="border border-dashed border-edge p-4 text-sm text-graphite">
+            개발용 mock 서버예요. 메일 대신{" "}
+            <Link href={mockLink} className="font-semibold text-accent underline underline-offset-4">
+              이 링크
+            </Link>
+            로 로그인하세요.
+          </p>
+        )}
+        {notice && (
+          <p role="alert" className="text-sm text-[#e52222]">
+            {notice}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" variant="ghost" disabled={busy} onClick={() => send(sentTo)}>
+            링크 다시 보내기
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              setSentTo("");
+              setMockLink(null);
+              setNotice("");
+            }}
+          >
+            다른 이메일 입력
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <button
-          type="button"
-          onClick={() => social("카카오")}
-          className="flex h-12 items-center justify-center gap-2 bg-[#FEE500] text-base font-semibold text-black/85 hover:brightness-95"
-        >
-          카카오로 계속하기
-        </button>
-        <button
-          type="button"
-          onClick={() => social("Google")}
-          className="flex h-12 items-center justify-center gap-2 border border-edge bg-white text-base font-semibold hover:bg-paper"
-        >
-          Google로 계속하기
-        </button>
-      </div>
-
-      <div className="flex items-center gap-3 text-sm text-steel" aria-hidden>
-        <span className="h-px flex-1 bg-edge" />
-        또는
-        <span className="h-px flex-1 bg-edge" />
-      </div>
-
-      <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <Field id="email" label="이메일" type="email" autoComplete="email" placeholder="name@example.com" error={errors.email} />
-        <Field
-          id="password"
-          label="비밀번호"
-          type="password"
-          autoComplete={signup ? "new-password" : "current-password"}
-          error={errors.password}
-          hint={signup ? `${MIN_PASSWORD}자 이상 입력해 주세요.` : undefined}
-        />
-        {signup && (
-          <>
-            <Field
-              id="passwordConfirm"
-              label="비밀번호 확인"
-              type="password"
-              autoComplete="new-password"
-              error={errors.passwordConfirm}
-            />
-            <div className="flex flex-col gap-2">
-              <label className="flex cursor-pointer items-start gap-3 text-[15px]">
-                <input
-                  type="checkbox"
-                  name="agreed"
-                  aria-invalid={!!errors.agreed}
-                  aria-describedby={errors.agreed ? "agreed-error" : undefined}
-                  className="mt-0.5 size-[18px] shrink-0 accent-accent"
-                />
-                [필수] 이용약관 및 개인정보 처리방침 동의
-              </label>
-              {errors.agreed && (
-                <p id="agreed-error" className="text-sm text-[#e52222]">
-                  {errors.agreed}
-                </p>
-              )}
-            </div>
-          </>
-        )}
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="email" className="text-sm font-semibold">
+            이메일
+          </label>
+          <input
+            ref={inputRef}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@example.com"
+            aria-invalid={!!error}
+            aria-describedby={error ? "email-error" : "email-hint"}
+            className={inputClass}
+          />
+          {error ? (
+            <p id="email-error" className="text-sm text-[#e52222]">
+              {error}
+            </p>
+          ) : (
+            <p id="email-hint" className="text-sm text-steel">
+              처음이면 이 링크로 바로 가입돼요.
+            </p>
+          )}
+        </div>
         <Button type="submit" disabled={busy} className="w-full">
-          {signup ? "이메일로 가입하기" : "로그인"}
+          {busy ? "보내는 중…" : "로그인 링크 받기"}
         </Button>
       </form>
 
