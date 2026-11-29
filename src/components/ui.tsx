@@ -1,14 +1,12 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { Wordmark } from "./wordmark";
 
-// compact: hide the wordmark on small screens where the header also holds progress.
+// compact: a smaller wordmark on small screens where the header also holds progress.
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="Moadm 홈">
-      <span className="flex size-8 items-center justify-center bg-accent font-display text-[15px] text-white" aria-hidden>
-        M
-      </span>
-      <span className={`font-display text-[22px] tracking-[0.02em] ${compact ? "hidden sm:inline" : ""}`}>Moadm</span>
+    <Link href="/" className="flex items-center" aria-label="Moadm 홈">
+      <Wordmark className={`w-auto ${compact ? "h-5 sm:h-6" : "h-6"}`} />
     </Link>
   );
 }
@@ -36,6 +34,10 @@ export function Button({
 }: ComponentProps<"button"> & { variant?: Variant }) {
   return <button className={`${base} ${variants[variant]} ${className}`} {...props} />;
 }
+
+/** Text input style shared by the login and AWS key forms. */
+export const inputClass =
+  "h-12 w-full border border-edge bg-white px-4 text-base outline-none transition-colors placeholder:text-steel focus:border-accent focus:ring-1 focus:ring-accent aria-[invalid=true]:border-[#ff4242]";
 
 export function Check({ className = "" }: { className?: string }) {
   return (

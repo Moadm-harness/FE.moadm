@@ -13,7 +13,7 @@ const STATUS: Record<PurchaseStatus, string> = { pending: "결제 확인 중", p
 
 // API-09 list. Purchase has no title, so each row looks the preset up (API-02); unlisted ones show a fallback.
 export function Purchases() {
-  const session = useRequireLogin("/my/purchases");
+  const session = useRequireLogin();
   const loggedIn = !!session;
   const [items, setItems] = useState<Purchase[] | null>(null);
   const [titles, setTitles] = useState<Record<string, string | null>>({});

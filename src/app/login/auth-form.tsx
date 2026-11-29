@@ -1,89 +1,107 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui";
-import { MIN_PASSWORD, validateAuth, type AuthErrors, type AuthFields, type AuthMode } from "@/lib/auth";
-import { api, errorMessage } from "@/lib/api";
-import { signIn } from "@/lib/session";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Button, inputClass } from "@/components/ui";
+import { ApiError, api, errorMessage } from "@/lib/api";
+import { rememberNext, resendWait, validateEmail } from "@/lib/auth";
 
-const input =
-  "h-12 w-full border border-edge bg-white px-4 text-base outline-none transition-colors placeholder:text-steel focus:border-accent focus:ring-1 focus:ring-accent aria-[invalid=true]:border-[#ff4242]";
-
-function Field({
-  id,
-  label,
-  error,
-  hint,
-  ...props
-}: { id: keyof AuthFields; label: string; error?: string; hint?: string } & React.ComponentProps<"input">) {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
-  return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-sm font-semibold">
-        {label}
-      </label>
-      <input id={id} name={id} aria-invalid={!!error} aria-describedby={describedBy} className={input} {...props} />
-      {error ? (
-        <p id={`${id}-error`} className="text-sm text-[#e52222]">
-          {error}
-        </p>
-      ) : (
-        hint && (
-          <p id={`${id}-hint`} className="text-sm text-steel">
-            {hint}
-          </p>
-        )
-      )}
-    </div>
-  );
-}
-
-export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
-  const router = useRouter();
-  const signup = mode === "signup";
-  const formRef = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<AuthErrors>({});
+// Magic link login (API-02): one email field. Signing up and logging in are the same step.
+export function AuthForm({ next }: { next: string }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string>();
   const [notice, setNotice] = useState("");
-  const action = signup ? "회원가입" : "로그인";
-
   const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentAt, setSentAt] = useState<number | null>(null);
+  const [devLink, setDevLink] = useState<string>();
+  const [now, setNow] = useState(() => Date.now());
+  const wait = resendWait(sentAt, now);
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const fields: AuthFields = {
-      email: String(fd.get("email") ?? ""),
-      password: String(fd.get("password") ?? ""),
-      passwordConfirm: String(fd.get("passwordConfirm") ?? ""),
-      agreed: fd.get("agreed") === "on",
-    };
-    const errs = validateAuth(fields, mode);
-    setErrors(errs);
-    const first = Object.keys(errs)[0];
-    if (first) {
-      formRef.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+  // Ticks only while the resend countdown runs.
+  useEffect(() => {
+    if (sentAt === null || resendWait(sentAt, Date.now()) === 0) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [sentAt, now]);
+
+  async function send(raw: string) {
+    const err = validateEmail(raw);
+    setError(err);
+    if (err) {
+      inputRef.current?.focus();
       setNotice("");
       return;
     }
-    // API-01 then API-02: signing up logs the user in right away.
+    const email = raw.trim();
     setBusy(true);
+    setNotice("");
     try {
-      const email = fields.email.trim();
-      if (signup) await api.signup(email, fields.password);
-      const r = await api.login(email, fields.password);
-      signIn({ email, token: r.accessToken, expiresAt: Date.now() + r.expiresIn * 1000 });
-      router.push(next);
-    } catch (err) {
-      setNotice(errorMessage(err));
+      rememberNext(next);
+      const r = await api.requestMagicLink(email);
+      setSentTo(email);
+      setSentAt(Date.now());
+      setNow(Date.now());
+      setDevLink(r && r.devLink ? r.devLink : undefined);
+    } catch (e) {
+      // 429: a link was already sent in the last minute; start the countdown so the user waits.
+      if (e instanceof ApiError && e.code === "TOO_MANY_REQUESTS") {
+        setSentAt(Date.now());
+        setNow(Date.now());
+      }
+      setNotice(errorMessage(e));
+    } finally {
       setBusy(false);
     }
   }
 
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    send(String(new FormData(e.currentTarget).get("email") ?? ""));
+  }
+
   function social(name: string) {
     // shortcut: OAuth (Kakao, Google) is not connected yet.
-    setNotice(`${name} ${action}은 준비 중이에요.`);
+    setNotice(`${name} 로그인은 준비 중이에요.`);
+  }
+
+  if (sentTo) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div role="status" className="flex flex-col gap-2 border border-edge bg-white p-5 text-[15px]">
+          <p className="text-[17px] font-semibold">메일을 보냈어요</p>
+          <p className="text-graphite">
+            <span className="font-semibold text-ink">{sentTo}</span>로 보낸 링크를 눌러 로그인해 주세요. 링크는 15분 동안 한 번만 쓸 수 있어요.
+          </p>
+          {devLink && (
+            // Mock backend only: there is no mail server, so show the link it would have sent.
+            <p className="text-sm text-steel">
+              개발용 mock:{" "}
+              <Link href={devLink} className="font-semibold text-accent underline underline-offset-4">
+                메일 대신 이 링크로 로그인
+              </Link>
+            </p>
+          )}
+        </div>
+        {notice && <p className="text-[15px] text-[#e52222]">{notice}</p>}
+        <div className="flex flex-col gap-3">
+          <Button type="button" variant="ghost" disabled={busy || wait > 0} onClick={() => send(sentTo)} className="w-full">
+            {wait > 0 ? `${wait}초 후 다시 보낼 수 있어요` : "메일 다시 보내기"}
+          </Button>
+          <button
+            type="button"
+            onClick={() => {
+              setSentTo(null);
+              setSentAt(null); // the 60s limit is per email, so a new address can send right away
+              setNotice("");
+            }}
+            className="text-[15px] font-medium text-steel underline underline-offset-4 hover:text-ink"
+          >
+            다른 이메일로 받기
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -111,47 +129,32 @@ export function AuthForm({ mode, next }: { mode: AuthMode; next: string }) {
         <span className="h-px flex-1 bg-edge" />
       </div>
 
-      <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-5">
-        <Field id="email" label="이메일" type="email" autoComplete="email" placeholder="name@example.com" error={errors.email} />
-        <Field
-          id="password"
-          label="비밀번호"
-          type="password"
-          autoComplete={signup ? "new-password" : "current-password"}
-          error={errors.password}
-          hint={signup ? `${MIN_PASSWORD}자 이상 입력해 주세요.` : undefined}
-        />
-        {signup && (
-          <>
-            <Field
-              id="passwordConfirm"
-              label="비밀번호 확인"
-              type="password"
-              autoComplete="new-password"
-              error={errors.passwordConfirm}
-            />
-            <div className="flex flex-col gap-2">
-              <label className="flex cursor-pointer items-start gap-3 text-[15px]">
-                <input
-                  type="checkbox"
-                  name="agreed"
-                  aria-invalid={!!errors.agreed}
-                  aria-describedby={errors.agreed ? "agreed-error" : undefined}
-                  className="mt-0.5 size-[18px] shrink-0 accent-accent"
-                />
-                [필수] 이용약관 및 개인정보 처리방침 동의
-              </label>
-              {errors.agreed && (
-                <p id="agreed-error" className="text-sm text-[#e52222]">
-                  {errors.agreed}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-        <Button type="submit" disabled={busy} className="w-full">
-          {signup ? "이메일로 가입하기" : "로그인"}
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="email" className="text-sm font-semibold">
+            이메일
+          </label>
+          <input
+            ref={inputRef}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="name@example.com"
+            aria-invalid={!!error}
+            aria-describedby={error ? "email-error" : undefined}
+            className={inputClass}
+          />
+          {error && (
+            <p id="email-error" className="text-sm text-[#e52222]">
+              {error}
+            </p>
+          )}
+        </div>
+        <Button type="submit" disabled={busy || wait > 0} className="w-full">
+          {busy ? "보내는 중…" : wait > 0 ? `${wait}초 후 다시 보낼 수 있어요` : "이메일로 로그인 링크 받기"}
         </Button>
+        <p className="text-sm text-steel">계속하면 이용약관 및 개인정보 처리방침에 동의하는 것으로 봐요.</p>
       </form>
 
       {notice && (

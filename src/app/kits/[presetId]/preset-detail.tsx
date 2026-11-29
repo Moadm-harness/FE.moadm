@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "@/components/account-links";
 import { Button, ButtonLink } from "@/components/landing-ui";
-import { loginHref } from "@/components/require-login";
+import { loginHref } from "@/lib/kit-flow";
 import { ApiError, api, errorMessage, type MarketPreset } from "@/lib/api";
 import { saveDownload } from "@/lib/download";
-import { CheckoutUnavailable, openCheckout } from "@/lib/paddle";
+import { CheckoutUnavailable, openTransactionCheckout } from "@/lib/paddle";
 import { won } from "@/lib/preset-form";
 import { purchaseStep, waitUntilPaid, type PurchaseStatus } from "@/lib/purchase";
 
@@ -82,7 +82,7 @@ export function PresetDetail({ presetId }: { presetId: string }) {
         await loadPreset();
       } else if (step.kind === "error") setMessage(errorMessage(new ApiError(0, step.code, "")));
       else {
-        const result = await openCheckout(step.transactionId);
+        const result = await openTransactionCheckout(step.transactionId);
         if (result === "closed") {
           setMessage("결제를 마치지 않았어요. 다시 구매하기를 누르면 이어서 결제할 수 있어요.");
           return;

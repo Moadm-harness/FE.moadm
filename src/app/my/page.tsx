@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteShell } from "@/components/site";
+import { AccountKey } from "./account-key";
+import { CloudCredentials } from "./cloud-credentials";
 import { MyKits } from "./my-kits";
+import { Subscription } from "./subscription";
 
 export const metadata: Metadata = { title: "내 AI Kit | Moadm" };
 
@@ -21,7 +24,10 @@ export default function MyPage() {
             </Link>
           </nav>
         </div>
+        <Subscription />
         <MyKits />
+        <AccountKey />
+        <CloudCredentials />
       </section>
     </SiteShell>
   );

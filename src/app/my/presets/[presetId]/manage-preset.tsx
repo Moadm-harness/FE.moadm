@@ -23,7 +23,7 @@ async function findMyPreset(presetId: string): Promise<MyPreset | null> {
 
 // API-04 edit · API-05 delete · API-06 new version.
 export function ManagePreset({ presetId }: { presetId: string }) {
-  const session = useRequireLogin(`/my/presets/${presetId}`);
+  const session = useRequireLogin();
   const loggedIn = !!session;
   const [preset, setPreset] = useState<MyPreset | "missing" | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

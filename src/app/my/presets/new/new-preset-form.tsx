@@ -10,7 +10,7 @@ import { SourceFields, TextArea, TextField, appendSource, emptySource } from "..
 
 // API-03: multipart upload of a new preset.
 export function NewPresetForm() {
-  const session = useRequireLogin("/my/presets/new");
+  const session = useRequireLogin();
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");

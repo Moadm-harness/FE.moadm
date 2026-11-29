@@ -10,7 +10,7 @@ import { VERSION_LABEL } from "./fields";
 
 // API-07: my presets with listing and latest-version review status.
 export function MyPresets() {
-  const session = useRequireLogin("/my/presets");
+  const session = useRequireLogin();
   const [presets, setPresets] = useState<MyPreset[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

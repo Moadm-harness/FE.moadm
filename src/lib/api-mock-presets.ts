@@ -75,7 +75,7 @@ export function mockConfirmPayment(transactionId: string) {
   }
 }
 
-export function mockPresetApi(owner: () => string, fail: (status: number, code: string) => Promise<never>): PresetApi {
+export function mockPresetApi(owner: () => Promise<string>, fail: (status: number, code: string) => Promise<never>): PresetApi {
   async function pageQuery(q: { cursor?: string; limit?: number } = {}) {
     if (q.cursor !== undefined && !/^\d+$/.test(q.cursor)) await fail(400, "INVALID_REQUEST");
     if (q.limit !== undefined && (!Number.isInteger(q.limit) || q.limit < 1 || q.limit > 100)) await fail(400, "INVALID_REQUEST");
@@ -107,7 +107,7 @@ export function mockPresetApi(owner: () => string, fail: (status: number, code: 
     const s = load();
     const p = s.presets.find((x) => x.presetId === id);
     if (!p) return fail(404, "PRESET_NOT_FOUND");
-    if (p.seller !== owner()) return fail(403, "FORBIDDEN");
+    if (p.seller !== (await owner())) return fail(403, "FORBIDDEN");
     return { s, p };
   }
 
@@ -129,7 +129,7 @@ export function mockPresetApi(owner: () => string, fail: (status: number, code: 
       return toPublic(p);
     },
     async createPreset(form) {
-      const me = owner();
+      const me = await owner();
       const title = text(form.get("title"), 100);
       const description = text(form.get("description"), 5000);
       const price = Number(form.get("priceKrw"));
@@ -183,13 +183,13 @@ export function mockPresetApi(owner: () => string, fail: (status: number, code: 
     },
     async myPresets(q) {
       const { cursor, limit } = await pageQuery(q);
-      const me = owner();
+      const me = await owner();
       const all = load().presets.filter((p) => p.seller === me).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const { items, nextCursor } = paginate(all, cursor, limit);
       return { presets: items.map(toMine), nextCursor };
     },
     async purchasePreset(id) {
-      const me = owner();
+      const me = await owner();
       const s = load();
       const p = s.presets.find((x) => x.presetId === id);
       if (!p || !isPublic(p)) return fail(404, "PRESET_NOT_FOUND");
@@ -216,7 +216,7 @@ export function mockPresetApi(owner: () => string, fail: (status: number, code: 
     },
     async myPurchases(q) {
       const { cursor, limit } = await pageQuery(q);
-      const me = owner();
+      const me = await owner();
       const all = load()
         .purchases.filter((x) => x.buyer === me)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -225,7 +225,7 @@ export function mockPresetApi(owner: () => string, fail: (status: number, code: 
       return { purchases: items, nextCursor };
     },
     async downloadPreset(id) {
-      const me = owner();
+      const me = await owner();
       const s = load();
       const p = s.presets.find((x) => x.presetId === id);
       if (!p || !p.approvedVersionId) return fail(404, "PRESET_NOT_FOUND");
