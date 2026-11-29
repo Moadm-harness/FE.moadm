@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui";
-import { api, errorMessage, type Connection } from "@/lib/api";
+import { ApiError, api, errorMessage, type Connection } from "@/lib/api";
 
 // API-10. Only on click: getting a connection can issue a new account key, which disconnects tools
 // using the old one. The result (it holds the secret accountKey) stays in this component's state only.
@@ -11,15 +12,20 @@ export function ConnectionPanel({ kitId }: { kitId: string }) {
   const [conn, setConn] = useState<Connection | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // 403 SUBSCRIPTION_REQUIRED: connecting needs a valid subscription (issue #14). Right after payment it can
+  // still be 403 until Paddle's webhook arrives, so the button stays usable.
+  const [needSub, setNeedSub] = useState(false);
 
   async function load() {
     if (conn && !window.confirm("연결 문장을 다시 받을까요?\n지금 연결된 AI 도구는 연결이 끊겨요. 새 문장을 다시 붙여 넣어 주세요.")) return;
     setBusy(true);
     setError("");
+    setNeedSub(false);
     try {
       setConn(await api.connection(kitId));
     } catch (e) {
       setError(errorMessage(e));
+      setNeedSub(e instanceof ApiError && e.code === "SUBSCRIPTION_REQUIRED");
     } finally {
       setBusy(false);
     }
@@ -39,6 +45,14 @@ export function ConnectionPanel({ kitId }: { kitId: string }) {
       {error && (
         <p role="alert" className="text-sm font-medium text-[#e52222]">
           {error}
+          {needSub && (
+            <>
+              {" "}
+              <Link href="/my" className="underline underline-offset-4">
+                구독 확인하기
+              </Link>
+            </>
+          )}
         </p>
       )}
       <div>
