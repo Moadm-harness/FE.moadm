@@ -36,7 +36,9 @@ export function KitResult({ sp }: { sp: SearchParams }) {
       const act = checkoutAction(s, sp);
       if (act.type === "resume") return router.replace(flowHref("/start", act.answers, { plan, kit: kitParam(sp), step: act.step }));
       if (act.type === "get" && kit?.kitId === act.kitId) return;
-      const plainUrl = (id: string) => `/checkout?${new URLSearchParams({ kit: id, ...(plan ? { plan } : {}) })}`;
+      // Keep the chosen yearly interval (it may come back from the login round trip).
+      const plainUrl = (id: string) =>
+        `/checkout?${new URLSearchParams({ kit: id, ...(plan ? { plan } : {}), ...(sp.billing === "yearly" ? { billing: "yearly" } : {}) })}`;
       try {
         if (act.type === "get") {
           const k = await api.getKit(act.kitId);
@@ -85,7 +87,7 @@ export function KitResult({ sp }: { sp: SearchParams }) {
   return (
     <div className="flex flex-1 flex-col">
       <TopBar step={1} total={1} label="AI Kit 만들기 완료" />
-      <CheckoutForm kitTitle={kit.name} initialPlan={plan} kitId={kit.kitId}>
+      <CheckoutForm kitTitle={kit.name} initialPlan={plan} initialYearly={sp.billing === "yearly"} kitId={kit.kitId}>
         <div className="flex flex-col gap-5">
           <p className="text-[15px] font-medium text-steel">추천 결과 · 내 AI Kit에 저장했어요</p>
           <h1 className="font-display text-[34px] leading-[1.2] md:text-[46px]">{kit.name}</h1>

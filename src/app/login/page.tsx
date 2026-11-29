@@ -6,7 +6,7 @@ import { AuthForm } from "./auth-form";
 
 export const metadata: Metadata = { title: "로그인 | Moadm" };
 
-// ?next= comes from the URL.
+// `next` comes from the URL, so render per request.
 export const instant = false;
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -24,9 +24,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <main className="mx-auto flex w-full max-w-[440px] flex-col gap-8 px-6 pt-10 pb-24 md:pt-16">
         <div className="flex flex-col gap-3">
           <h1 className="font-display text-[32px] leading-tight md:text-[40px]">로그인</h1>
-          <p className="text-[17px] text-graphite">이메일로 로그인 링크를 보내 드려요. 비밀번호는 필요 없어요.</p>
+          <p className="text-[17px] text-graphite">
+            이메일로 로그인 링크를 보내 드려요. 처음이면 자동으로 가입돼요.
+          </p>
         </div>
-
         <AuthForm next={next} />
       </main>
     </div>

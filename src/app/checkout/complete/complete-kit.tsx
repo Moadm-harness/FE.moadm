@@ -9,6 +9,7 @@ import { api, errorMessage, loadSurvey, type Kit } from "@/lib/api";
 import { flowHref } from "@/lib/kit-flow";
 import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
 import { toolLabel } from "@/lib/survey";
+import { SubscriptionStatus } from "./subscription-status";
 
 // The saved kit (GET /v1/kits/{id}) and its connection (API-10, on click).
 export function CompleteKit({ kitId, plan, yearly, trialEnd }: { kitId: string; plan: PlanId; yearly: boolean; trialEnd: string }) {
@@ -66,6 +67,7 @@ export function CompleteKit({ kitId, plan, yearly, trialEnd }: { kitId: string; 
           <h1 className="font-display text-[34px] leading-[1.2] md:text-[46px]">7일 무료 체험이 시작됐어요</h1>
           <p className="text-[17px] leading-relaxed text-graphite">{trialEnd}까지 무료예요. 그 전에 해지하면 요금이 청구되지 않아요.</p>
         </div>
+        <SubscriptionStatus />
       </div>
 
       <section className="flex flex-col gap-6 border border-line bg-cap p-7 md:p-8" aria-labelledby="connect-title">
@@ -117,7 +119,13 @@ export function CompleteKit({ kitId, plan, yearly, trialEnd }: { kitId: string; 
         <Link href="/" className="text-[15px] font-medium text-steel hover:text-ink">
           홈으로
         </Link>
-        <p className="w-full text-sm text-steel">구독 변경과 해지는 곧 지원할 예정이에요.</p>
+        <p className="w-full text-sm text-steel">
+          구독 변경과 해지는{" "}
+          <Link href="/my" className="font-medium underline underline-offset-4 hover:text-ink">
+            내 AI Kit
+          </Link>
+          에서 할 수 있어요.
+        </p>
       </div>
     </main>
   );

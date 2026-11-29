@@ -140,9 +140,9 @@ test("EC-05 every error code in the issue has a user message", () => {
 });
 
 test("AC-02 session keeps the refresh token and drops old sessions without one", () => {
-  const s = { email: "a@b.co", token: "a", refreshToken: "r", expiresAt: 1 };
+  const s = { userId: "u1", email: "a@b.co", token: "a", refreshToken: "r", expiresAt: 1 };
   assert.deepEqual(parseSession(JSON.stringify({ ...s, extra: "x" })), s);
-  assert.equal(parseSession(JSON.stringify({ email: "a@b.co", token: "a", expiresAt: 1 })), null);
+  assert.equal(parseSession(JSON.stringify({ userId: "u1", email: "a@b.co", token: "a", expiresAt: 1 })), null);
 });
 
 test("EC-03 refresh 401 after another tab rotated the token keeps the session", async () => {

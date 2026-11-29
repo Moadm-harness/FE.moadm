@@ -2,6 +2,7 @@
 // is unset. shortcut: data lives in localStorage and the tokens are fake; delete this file once the server
 // is deployed. Shapes, status codes and error codes follow the issue's contract.
 import { ApiError } from "./api-error";
+import { mockUserId } from "./api-mock";
 import type { Transport } from "./safeinfra";
 
 type Cred = {
@@ -13,42 +14,26 @@ type Cred = {
   created_at: string;
 };
 type Store = {
-  links: Record<string, string>; // login token -> email (deleted on use)
-  refresh: Record<string, string>; // refresh token -> email (deleted on use)
-  creds: Record<string, Cred[]>;
+  creds: Record<string, Cred[]>; // user id -> credentials
   decided: string[];
 };
 
-const KEY = "moadm.mock-safeinfra.v1";
-const LAST_LINK = "moadm.mock-safeinfra.last-link";
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const KEY = "moadm.mock-safeinfra.v2";
 const ALIAS = /^[a-z0-9-]{1,32}$/;
 const ACCESS_KEY = /^(AKIA|ASIA)[A-Z0-9]{16}$/;
 
 const load = (): Store => {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "");
-    if (v && v.links && v.refresh && v.creds && v.decided) return v;
+    if (v && v.creds && v.decided) return v;
   } catch {}
-  return { links: {}, refresh: {}, creds: {}, decided: [] };
+  return { creds: {}, decided: [] };
 };
 const save = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
 const rand = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => (b % 36).toString(36)).join("");
 const fail = (status: number, code: string): never => {
   throw new ApiError(status, code, code);
 };
-
-/** The login link the mock "sent" last, shown on the login page instead of a real mail. */
-export function mockLastLink() {
-  return localStorage.getItem(LAST_LINK);
-}
-
-function issue(s: Store, email: string) {
-  const refresh_token = `mr_${rand(24)}`;
-  s.refresh[refresh_token] = email;
-  // The /v1 mock (api-mock.ts) reads the owner from a "mock.{email}" access token, so keep that shape.
-  return { access_token: `mock.${encodeURIComponent(email)}`, refresh_token, expires_in: 900 };
-}
 
 export const mockTransport: Transport = async (method, path, body, bearer) => {
   const b = (body ?? {}) as Record<string, unknown>;
@@ -57,34 +42,9 @@ export const mockTransport: Transport = async (method, path, body, bearer) => {
   const route = m ? `${method} /${m[1]}/:id${m[3] ?? ""}` : `${method} ${path}`;
   const param = m ? decodeURIComponent(m[2]) : "";
 
-  if (route === "POST /auth/login-links") {
-    const email = typeof b.email === "string" ? b.email.trim() : "";
-    if (!EMAIL.test(email)) return fail(400, "INVALID_EMAIL");
-    const token = `ml_${rand(24)}`;
-    s.links[token] = email;
-    save(s);
-    localStorage.setItem(LAST_LINK, `/auth/verify?token=${token}`);
-    return undefined;
-  }
-  if (route === "POST /auth/login-links/verify") {
-    const email = s.links[String(b.token)];
-    if (!email) return fail(401, "INVALID_LOGIN_TOKEN");
-    delete s.links[String(b.token)];
-    const t = issue(s, email);
-    save(s);
-    return { ...t, user: { id: `usr_${email.length}`, email } };
-  }
-  if (route === "POST /auth/refresh") {
-    const email = s.refresh[String(b.refresh_token)];
-    if (!email) return fail(401, "UNAUTHORIZED");
-    delete s.refresh[String(b.refresh_token)];
-    const t = issue(s, email);
-    save(s);
-    return t;
-  }
-
-  if (!bearer?.startsWith("mock.")) return fail(401, "UNAUTHORIZED");
-  const me = decodeURIComponent(bearer.slice("mock.".length));
+  // Tokens come from the magic link mock (api-mock.ts), which knows whose they are.
+  const me = bearer ? mockUserId(bearer) : null;
+  if (!me) return fail(401, "UNAUTHORIZED");
   const mine = s.creds[me] ?? [];
 
   switch (route) {

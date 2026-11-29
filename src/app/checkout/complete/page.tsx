@@ -19,7 +19,7 @@ function trialEndLabel() {
 
 export default async function CompletePage({ searchParams }: PageProps<"/checkout/complete">) {
   const sp = await searchParams;
-  // shortcut: reaching this page means "paid" until the PG confirms payments server-side; then check the order id instead.
+  // Paddle's checkout.completed event brings users here; SubscriptionStatus confirms the subscription with the server.
   const kitId = typeof sp.kit === "string" ? sp.kit : "";
   if (!kitId) redirect("/start");
   await connection(); // the trial end date depends on "now", so render per request
