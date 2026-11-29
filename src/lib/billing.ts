@@ -29,6 +29,14 @@ export const hasAccess = (s: SubscriptionStatus) => s === "active" || s === "tri
 /** No valid subscription (none, paused, canceled): saving a kit would be 403 SUBSCRIPTION_REQUIRED, so pay first (issue #14). */
 export const needsPayment = (sub: Subscription | null) => !sub || !hasAccess(sub.status);
 
+/** The billing intervals a plan sells. The server lists only the prices it has, so one price means one interval. */
+export function intervalsOf(plans: Plan[], code: string): Interval[] {
+  return plans.find((p) => p.code === code)?.prices.map((p) => p.interval) ?? [];
+}
+
+/** The server refuses a change to an interval the plan has no price for (409), so offer it only when there is one. */
+export const canChangeTo = (plans: Plan[], code: string, interval: Interval) => intervalsOf(plans, code).includes(interval);
+
 export function planName(code: string, plans: Plan[] = []) {
   return plans.find((p) => p.code === code)?.name ?? (Object.hasOwn(PLANS, code) ? PLANS[code as PlanId].name : code);
 }

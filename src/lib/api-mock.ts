@@ -71,10 +71,9 @@ export const MOCK_SURVEY: Survey = {
   })),
 };
 
-const prices = (code: string) =>
-  (["month", "year"] as const).map((interval) => ({ interval, paddlePriceId: `pri_mock_${code}_${interval}` }));
+// Like the real server's setup: one plan (pro) with one monthly price.
+const prices = (code: string) => [{ interval: "month" as const, paddlePriceId: `pri_mock_${code}_month` }];
 export const MOCK_PLANS: Plan[] = [
-  { code: "starter", name: "Starter", products: ["ai-kit"], prices: prices("starter") },
   { code: "pro", name: "Pro", products: ["ai-kit", "ai-kit-unlimited", "auto-update"], prices: prices("pro") },
 ];
 
@@ -250,6 +249,8 @@ export function mockApi(token: () => Promise<string>): Api {
       const { s, me, sub } = await mySub();
       if (sub.interval === interval) return fail(409, "SAME_INTERVAL");
       if (!live(sub) || sub.scheduledChange) return fail(409, "SUBSCRIPTION_NOT_CHANGEABLE");
+      // Like the server: a plan with no price for that interval has nothing to change to.
+      if (!MOCK_PLANS.find((p) => p.code === sub.planCode)?.prices.some((p) => p.interval === interval)) return fail(409, "SUBSCRIPTION_NOT_CHANGEABLE");
       s.subs[me] = { ...sub, interval };
       save(s);
       return { subscription: s.subs[me] };

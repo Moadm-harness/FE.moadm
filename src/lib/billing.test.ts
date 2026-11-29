@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allowedActions, dateLabel, hasAccess, needsPayment, planName, priceId, scheduledLabel, type Plan, type Subscription } from "./billing.ts";
+import { allowedActions, canChangeTo, dateLabel, hasAccess, intervalsOf, needsPayment, planName, priceId, scheduledLabel, type Plan, type Subscription } from "./billing.ts";
 
 const sub = (o: Partial<Subscription> = {}): Subscription => ({
   status: "active",
@@ -67,4 +67,22 @@ test("AC-14 pay first when there is no valid subscription (none, paused, cancele
   assert.equal(needsPayment(sub({ status: "paused" })), true);
   assert.equal(needsPayment(sub({ status: "canceled" })), true);
   for (const status of ["active", "trialing", "past_due"] as const) assert.equal(needsPayment(sub({ status })), false);
+});
+
+test("EC-20 a plan with one price sells one interval and has nothing to change to", () => {
+  const monthly: Plan[] = [{ code: "pro", name: "Pro", products: ["ai-kit"], prices: [{ interval: "month", paddlePriceId: "pri_m" }] }];
+  const both: Plan[] = [{ ...monthly[0], prices: [...monthly[0].prices, { interval: "year", paddlePriceId: "pri_y" }] }];
+  assert.deepEqual(intervalsOf(monthly, "pro"), ["month"]);
+  assert.equal(canChangeTo(monthly, "pro", "year"), false);
+  assert.deepEqual(intervalsOf(both, "pro"), ["month", "year"]);
+  assert.equal(canChangeTo(both, "pro", "year"), true);
+  assert.equal(canChangeTo(both, "pro", "month"), true);
+  // A subscriber on a plan that now sells only the other interval can still move to the one it sells.
+  const yearlyOnly: Plan[] = [{ ...monthly[0], prices: [{ interval: "year", paddlePriceId: "pri_y" }] }];
+  assert.equal(canChangeTo(yearlyOnly, "pro", "month"), false);
+  assert.equal(canChangeTo(monthly, "pro", "month"), true);
+  // An unknown plan, or a plans request that failed (empty list), offers no change.
+  assert.deepEqual(intervalsOf(monthly, "starter"), []);
+  assert.equal(canChangeTo([], "pro", "year"), false);
+  assert.equal(priceId(monthly, "pro", "year"), undefined);
 });

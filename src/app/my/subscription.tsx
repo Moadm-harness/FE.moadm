@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/landing-ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import {
   allowedActions,
+  canChangeTo,
   dateLabel,
   intervalLabel,
   planName,
@@ -89,6 +90,8 @@ export function Subscription() {
 
   const can = allowedActions(sub);
   const other = sub.interval === "month" ? "year" : "month";
+  // Offered only when the plan has a price for the other interval (a one-price plan has none).
+  const changeInterval = can.changeInterval && canChangeTo(plans, sub.planCode, other);
   const scheduled = scheduledLabel(sub);
 
   async function run(confirmText: string, action: () => Promise<{ subscription: Sub }>) {
@@ -140,9 +143,9 @@ export function Subscription() {
           {error}
         </p>
       )}
-      {(can.cancel || can.undoCancel || can.changeInterval) && (
+      {(can.cancel || can.undoCancel || changeInterval) && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-5">
-          {can.changeInterval && (
+          {changeInterval && (
             <button
               type="button"
               disabled={busy}

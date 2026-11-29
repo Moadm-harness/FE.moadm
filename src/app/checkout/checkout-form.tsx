@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useSession } from "@/components/account-links";
 import { Button } from "@/components/ui";
 import { ApiError, api, errorMessage, usingMock } from "@/lib/api";
-import { priceId } from "@/lib/billing";
+import { intervalsOf, priceId, type Plan } from "@/lib/billing";
 import { checkoutHref, loginHref, type CheckoutTarget } from "@/lib/kit-flow";
 import { openCheckout, paddleConfigured } from "@/lib/paddle";
 import { PLANS, priceFor, won, type PlanId } from "@/lib/quiz";
@@ -29,14 +29,38 @@ export function CheckoutForm({
 }) {
   const router = useRouter();
   const session = useSession();
-  const [plan, setPlan] = useState<PlanId>(initialPlan ?? "pro");
+  const [planChoice, setPlanChoice] = useState<PlanId>(initialPlan ?? "pro");
   const formRef = useRef<HTMLFormElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const agreeRef = useRef<HTMLInputElement>(null);
-  const [yearly, setYearly] = useState(initialYearly);
+  const [yearlyChoice, setYearlyChoice] = useState(initialYearly);
   const [agreed, setAgreed] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
+
+  // What the server sells: null while loading. If the request fails the page works as before (both intervals, any plan).
+  const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [plansFailed, setPlansFailed] = useState(false);
+  useEffect(() => {
+    let stop = false;
+    api
+      .plans()
+      .then((r) => !stop && setPlans(r.plans))
+      .catch(() => !stop && setPlansFailed(true));
+    return () => {
+      stop = true;
+    };
+  }, []);
+  const loading = plans === null && !plansFailed;
+  const sold = (id: PlanId) => plans === null || plans.some((p) => p.code === id);
+  // The server may not sell the plan chosen by the URL (it sells "pro" only): use one it sells instead.
+  const firstSold = plans ? (Object.keys(PLANS) as PlanId[]).find((id) => plans.some((p) => p.code === id)) : undefined;
+  const plan = plans && !sold(planChoice) && firstSold ? firstSold : planChoice;
+  const intervals = plansFailed ? (["month", "year"] as const) : plans ? intervalsOf(plans, plan) : null;
+  // With one price the interval is fixed by the server; with two it is the user's choice (the URL's billing=yearly is only a request).
+  const onlyInterval = intervals?.length === 1 ? intervals[0] : null;
+  const yearly = onlyInterval ? onlyInterval === "year" : yearlyChoice && (intervals?.includes("year") ?? false);
+  const chooseInterval = intervals !== null && intervals.length > 1;
 
   const price = priceFor(plan, yearly);
   const unit = yearly ? "매년" : "매월";
@@ -45,7 +69,7 @@ export function CheckoutForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!agreed || paying) return;
+    if (!agreed || paying || loading) return;
     // The subscription is tied to the account (customData.account_id), so log in first and come back here.
     // The URL keeps the plan, the chosen interval and the answers across the login round trip.
     if (!session) {
@@ -107,27 +131,33 @@ export function CheckoutForm({
             <h2 className="text-lg font-semibold" aria-hidden>
               플랜
             </h2>
-            <div className="flex bg-paper p-1" role="group" aria-label="결제 주기">
-              {[false, true].map((y) => (
-                <button
-                  key={String(y)}
-                  type="button"
-                  aria-pressed={yearly === y}
-                  onClick={() => setYearly(y)}
-                  className={` px-4 py-2 text-sm font-medium transition-colors ${yearly === y ? "bg-cap text-ink" : "text-steel"}`}
-                >
-                  {y ? "연간 (2개월 무료)" : "월간"}
-                </button>
-              ))}
-            </div>
+            {chooseInterval && (
+              <div className="flex bg-paper p-1" role="group" aria-label="결제 주기">
+                {[false, true].map((y) => (
+                  <button
+                    key={String(y)}
+                    type="button"
+                    aria-pressed={yearly === y}
+                    onClick={() => setYearlyChoice(y)}
+                    className={` px-4 py-2 text-sm font-medium transition-colors ${yearly === y ? "bg-cap text-ink" : "text-steel"}`}
+                  >
+                    {y ? "연간 (2개월 무료)" : "월간"}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {(Object.keys(PLANS) as PlanId[]).map((id) => (
-              <label key={id} data-on={plan === id} className={`key flex cursor-pointer flex-col gap-3 p-5 ${keyFocus}`}>
-                <input type="radio" name="plan" className="sr-only" checked={plan === id} onChange={() => setPlan(id)} />
+              <label
+                key={id}
+                data-on={plan === id}
+                className={`key flex flex-col gap-3 p-5 ${keyFocus} ${sold(id) ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}
+              >
+                <input type="radio" name="plan" className="sr-only" checked={plan === id} disabled={!sold(id)} onChange={() => setPlanChoice(id)} />
                 <span className="flex items-center justify-between">
                   <span className="text-[17px] font-semibold">{PLANS[id].name}</span>
-                  {id === "pro" && <span className="text-xs text-steel">인기</span>}
+                  {!sold(id) ? <span className="text-xs text-steel">준비 중</span> : id === "pro" && <span className="text-xs text-steel">인기</span>}
                 </span>
                 <span className="font-display text-[26px] leading-none">
                   {won(priceFor(id, yearly))}
