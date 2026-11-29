@@ -91,7 +91,7 @@ function AddCredential({ onAdded }: { onAdded: (c: CloudCredential) => void }) {
     const fd = new FormData(form);
     const alias = String(fd.get("alias") ?? "").trim();
     const access_key_id = String(fd.get("access_key_id") ?? "").trim();
-    const secret_access_key = String(fd.get("secret_access_key") ?? "");
+    const secret_access_key = String(fd.get("secret_access_key") ?? "").trim();
     const errs: Errors = {};
     const aliasError = validateAlias(alias);
     if (aliasError) errs.alias = aliasError;
@@ -142,7 +142,7 @@ function AddCredential({ onAdded }: { onAdded: (c: CloudCredential) => void }) {
       <p className="text-lg font-semibold">AWS 키 등록</p>
       {field("alias", "별칭", { placeholder: "prod", autoComplete: "off", maxLength: 32 })}
       {field("access_key_id", "Access Key ID", { placeholder: "AKIA…", autoComplete: "off", spellCheck: false })}
-      {field("secret_access_key", "Secret Access Key", { type: "password", autoComplete: "off" })}
+      {field("secret_access_key", "Secret Access Key", { type: "password", autoComplete: "new-password" })}
       <p className="text-sm text-mute">Secret Access Key는 등록한 뒤 다시 볼 수 없어요.</p>
       <Button type="submit" disabled={busy} className="self-start">
         {busy ? "확인하는 중…" : "등록"}

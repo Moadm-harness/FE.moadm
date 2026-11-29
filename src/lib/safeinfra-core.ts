@@ -75,7 +75,12 @@ export function createTokenManager(d: TokenDeps) {
           return t.access_token;
         },
         (e) => {
-          if (is401(e)) d.signOut();
+          if (is401(e)) {
+            // Another tab may have used the same refresh token first and saved the rotated one.
+            const cur = d.read();
+            if (cur && cur.refreshToken !== s.refreshToken) return cur.token;
+            d.signOut();
+          }
           throw e;
         },
       )

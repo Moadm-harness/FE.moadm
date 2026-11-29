@@ -144,3 +144,32 @@ test("AC-02 session keeps the refresh token and drops old sessions without one",
   assert.deepEqual(parseSession(JSON.stringify({ ...s, extra: "x" })), s);
   assert.equal(parseSession(JSON.stringify({ email: "a@b.co", token: "a", expiresAt: 1 })), null);
 });
+
+test("EC-03 refresh 401 after another tab rotated the token keeps the session", async () => {
+  let s: StoredTokens | null = { token: "a1", refreshToken: "r1", expiresAt: 0 };
+  let signedOut = 0;
+  const m = createTokenManager({
+    read: () => s,
+    refresh: async () => {
+      // The other tab won the race and saved its rotated tokens before our 401 came back.
+      s = { token: "a2", refreshToken: "r2", expiresAt: 2_000_000 };
+      throw Object.assign(new Error("UNAUTHORIZED"), { status: 401 });
+    },
+    write: (t) => {
+      s = t;
+    },
+    signOut: () => {
+      signedOut++;
+    },
+    unauthorized: () => Object.assign(new Error("UNAUTHORIZED"), { status: 401 }),
+    now: () => 1_000_000,
+  });
+  assert.equal(await m.accessToken(), "a2");
+  assert.equal(signedOut, 0);
+});
+
+test("EC-04 next path with control characters is refused (no open redirect)", () => {
+  assert.equal(safeNext("/\t/evil.example"), "/my");
+  assert.equal(safeNext("/\n/evil.example"), "/my");
+  assert.equal(safeNext("/oauth/consent?request_id=r1"), "/oauth/consent?request_id=r1");
+});

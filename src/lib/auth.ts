@@ -8,8 +8,15 @@ export const MIN_PASSWORD = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Where to go after login. Only same-site paths, so ?next= can't send users to another site.
+// Control chars are refused too: URL parsing drops tab/newline, so "/\t/evil.com" would become "//evil.com".
 export function safeNext(v: unknown, fallback = "/my") {
-  return typeof v === "string" && v.startsWith("/") && !v.startsWith("//") && !v.includes("\\") ? v : fallback;
+  return typeof v === "string" &&
+    v.startsWith("/") &&
+    !v.startsWith("//") &&
+    !v.includes("\\") &&
+    !/[\u0000-\u001f\u007f]/.test(v)
+    ? v
+    : fallback;
 }
 
 export function parseMode(v: unknown): AuthMode {
