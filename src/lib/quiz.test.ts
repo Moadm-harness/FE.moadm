@@ -65,6 +65,7 @@ test("AI Kit: blocker piece first, one work-order piece, exclusive screen pieces
   assert.ok(names.includes("AI 티 없애기") && !names.includes("화면 품질"));
   assert.ok(names.includes("키 보관"));
   assert.ok(names.includes("쉬운 설명"));
+  assert.ok(recommendKit({ goal: "website", screen: "brand" }).items.some((i) => i.name === "브랜드 맞춤"));
   assert.ok(!recommendKit({ goal: "automation", level: "dev", pain: "errors" }).items.some((i) => i.name === "키 보관"));
 });
 

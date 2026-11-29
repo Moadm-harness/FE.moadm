@@ -49,19 +49,20 @@ export const QUESTIONS: Question[] = [
   {
     key: "screen",
     tag: "화면",
-    title: "화면은 어떻게 만들까요?",
+    title: "어떤 디자인을 원하세요?",
     help: "가장 원하는 쪽을 골라 주세요.",
     when: (a) => UI_GOALS.has(a.goal),
     options: [
       { id: "clean", title: "깔끔하고 빠르게", desc: "무난하고 보기 좋으면 충분해요" },
       { id: "unique", title: "남과 다르게", desc: "흔한 AI 디자인은 피하고 싶어요" },
       { id: "mine", title: "내 디자인 그대로", desc: "Figma 같은 디자인 파일이 있어요" },
+      { id: "brand", title: "우리 브랜드에 맞게", desc: "로고와 색이 이미 정해져 있어요" },
     ],
   },
   {
     key: "level",
     tag: "경험",
-    title: "코딩해 본 적 있으세요?",
+    title: "개발 경험이 있으신가요?",
     help: "답에 맞춰 AI가 설명하는 수준을 조절해요.",
     options: [
       { id: "none", title: "처음이에요", desc: "코드나 터미널을 다뤄 본 적 없어요" },
@@ -130,6 +131,7 @@ const PIECES = {
   uiQuality: { name: "화면 품질", group: "화면", desc: "화면을 깔끔하게 만들어요" },
   uiUnique: { name: "AI 티 없애기", group: "화면", desc: "흔한 AI 디자인을 피해요" },
   uiLink: { name: "디자인 연결", group: "화면", desc: "내 디자인 파일을 읽고 그대로 만들어요" },
+  uiBrand: { name: "브랜드 맞춤", group: "화면", desc: "로고·색·글꼴을 정해 두고 모든 화면에 맞춰요" },
   memory: { name: "기본 기억", group: "기억", desc: "규칙과 중요한 사실을 기억해요" },
   docs: { name: "최신 문서", group: "정보", desc: "도구의 최신 사용 설명서를 읽어요" },
   browserCheck: { name: "직접 눌러 보기", group: "확인", desc: "AI가 화면을 직접 눌러 보고 확인해요" },
@@ -164,6 +166,7 @@ export function recommendKit(a: Answers): Kit {
   if (a.screen === "clean") add(PIECES.uiQuality);
   if (a.screen === "unique") add(PIECES.uiUnique);
   if (a.screen === "mine") add(PIECES.uiLink, PIECES.uiQuality);
+  if (a.screen === "brand") add(PIECES.uiBrand, PIECES.uiQuality);
   if (a.goal === "webapp") add(PIECES.browserCheck);
 
   add(PIECES.memory, PIECES.docs, PIECES.guard, PIECES.vetting);
